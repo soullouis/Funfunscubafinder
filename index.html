@@ -159,6 +159,40 @@
   .hour-wave { font-weight: 800; font-size: 13px; margin-top: 3px; }
   .hour-wind { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
+  /* 10-Day Future Forecast */
+  .future-list { display: flex; flex-direction: column; gap: 7px; }
+  .future-item {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 14px;
+    overflow: hidden; transition: border-color .15s;
+  }
+  .future-item.danger { border-color: rgba(239,68,68,.42); }
+  .future-item.warn { border-color: rgba(245,158,11,.42); }
+  .future-row {
+    display: grid; grid-template-columns: 78px 40px 1fr auto;
+    align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer;
+  }
+  .future-date { font-size: 12.5px; font-weight: 800; line-height: 1.25; }
+  .future-sub { font-size: 10.5px; color: var(--muted); font-weight: 600; }
+  .future-wx { text-align: center; font-size: 18px; line-height: 1.1; }
+  .future-temp { font-size: 11.5px; font-weight: 700; color: var(--ink); }
+  .future-metrics { font-size: 11.5px; line-height: 1.4; }
+  .future-badge {
+    font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 999px;
+    white-space: nowrap; background: var(--ok-bg); color: var(--ok);
+  }
+  .future-item.warn .future-badge { background: var(--warn-bg); color: var(--warn); }
+  .future-item.danger .future-badge { background: var(--danger-bg); color: var(--danger); }
+  .future-slots {
+    display: none; border-top: 1px dashed var(--line); padding: 8px 10px;
+    background: var(--card); grid-template-columns: repeat(5, 1fr); gap: 6px;
+  }
+  .future-item.open .future-slots { display: grid; }
+  .future-slot {
+    text-align: center; background: var(--bg); border-radius: 10px; padding: 6px 4px;
+    font-size: 10.5px; line-height: 1.35;
+  }
+  .future-note { font-size: 11px; color: var(--muted); margin-top: 9px; line-height: 1.4; }
+
   /* Sea Temp & Depth */
   .depth-grid {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px;
@@ -348,6 +382,16 @@
     </div>
     <div class="hour-strip" id="hourStrip"></div>
     <div id="marineDaysWrap"></div>
+  </div>
+
+  <!-- 3-2. 윈디(ECMWF) 최대 10일 미래 예보 -->
+  <div class="card">
+    <div class="card-title">
+      <span>📅 윈디 미래 예보 (최대 10일)</span>
+      <span class="badge">날짜 탭 → 시간대별</span>
+    </div>
+    <div class="future-list" id="futureList"></div>
+    <div class="future-note">날씨·바람·돌풍은 최대 10일, 파고는 해양 모델 제공 범위(최대 9일)까지 무료 예보로 표시돼요.</div>
   </div>
 
   <!-- 4. 수온 · 수심별 수온 · 작년 과거수온 -->
@@ -672,8 +716,8 @@ function loadPortDirectFallback(id){
   const rc = REGION_COORDS[p.region] || REGION_COORDS["동해"];
   const lat = (pop && pop.lat) || rc.lat;
   const lon = (pop && pop.lon) || rc.lon;
-  const wUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation_probability&daily=sunrise,sunset&wind_speed_unit=ms&timezone=Asia/Seoul&forecast_days=3&_=${Date.now()}`;
-  const mUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lon}&hourly=wave_height,wave_direction,wave_period&timezone=Asia/Seoul&forecast_days=3&_=${Date.now()}`;
+  const wUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation_probability&daily=sunrise,sunset&wind_speed_unit=ms&timezone=Asia/Seoul&forecast_days=10&_=${Date.now()}`;
+  const mUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lon}&hourly=wave_height,wave_direction,wave_period&timezone=Asia/Seoul&forecast_days=10&_=${Date.now()}`;
   Promise.all([
     fetch(wUrl).then(r=>r.json()),
     fetch(mUrl).then(r=>r.json()).catch(()=>({}))
@@ -699,6 +743,50 @@ function loadPortDirectFallback(id){
         waveDirDeg: (mi!=null && mh.wave_direction) ? mh.wave_direction[mi] : null
       });
     }
+    const byDate = {};
+    times.forEach((t, i)=>{
+      const dStr = t.slice(0,10), hh = t.slice(11,16), mi = mIdx[t];
+      const rec = {
+        hour: hh,
+        temp: wh.temperature_2m ? wh.temperature_2m[i] : null,
+        weatherCode: wh.weather_code ? wh.weather_code[i] : 0,
+        windSpeed: wh.wind_speed_10m ? wh.wind_speed_10m[i] : null,
+        windGusts: wh.wind_gusts_10m ? wh.wind_gusts_10m[i] : null,
+        windDirDeg: wh.wind_direction_10m ? wh.wind_direction_10m[i] : null,
+        rainProb: wh.precipitation_probability ? wh.precipitation_probability[i] : 0,
+        waveHeight: (mi!=null && mh.wave_height) ? mh.wave_height[mi] : null,
+        wavePeriod: (mi!=null && mh.wave_period) ? mh.wave_period[mi] : null,
+        waveDirDeg: (mi!=null && mh.wave_direction) ? mh.wave_direction[mi] : null
+      };
+      (byDate[dStr] = byDate[dStr] || []).push(rec);
+    });
+    const windyDaily = Object.keys(byDate).sort().map(dStr=>{
+      const recs = byDate[dStr];
+      const temps = recs.map(r=>r.temp).filter(v=>v!=null);
+      const winds = recs.map(r=>r.windSpeed).filter(v=>v!=null);
+      const gusts = recs.map(r=>r.windGusts).filter(v=>v!=null);
+      const rains = recs.map(r=>r.rainProb).filter(v=>v!=null);
+      const waves = recs.map(r=>r.waveHeight).filter(v=>v!=null);
+      const mid = recs.find(r=>r.hour==="12:00") || recs[Math.floor(recs.length/2)];
+      const peakWind = recs.reduce((a,b)=>(b.windSpeed??-1)>(a.windSpeed??-1)?b:a, recs[0]);
+      const peakWave = recs.reduce((a,b)=>(b.waveHeight??-1)>(a.waveHeight??-1)?b:a, recs[0]);
+      const slots = recs.filter(r=>["06:00","09:00","12:00","15:00","18:00"].includes(r.hour));
+      return {
+        date: dStr,
+        tempMin: temps.length ? Math.round(Math.min(...temps)*10)/10 : null,
+        tempMax: temps.length ? Math.round(Math.max(...temps)*10)/10 : null,
+        weatherCode: mid ? mid.weatherCode : 0,
+        rainProbMax: rains.length ? Math.max(...rains) : 0,
+        windSpeedMax: winds.length ? Math.round(Math.max(...winds)*10)/10 : null,
+        windGustsMax: gusts.length ? Math.round(Math.max(...gusts)*10)/10 : null,
+        windDirDeg: peakWind ? peakWind.windDirDeg : null,
+        waveHeightMax: waves.length ? Math.round(Math.max(...waves)*100)/100 : null,
+        wavePeriod: peakWave ? peakWave.wavePeriod : null,
+        waveDirDeg: peakWave ? peakWave.waveDirDeg : null,
+        slots
+      };
+    });
+
     const sr = w.daily && w.daily.sunrise && w.daily.sunrise[0] ? w.daily.sunrise[0].slice(11,16) : "";
     const ss = w.daily && w.daily.sunset && w.daily.sunset[0] ? w.daily.sunset[0].slice(11,16) : "";
     const payload = {
@@ -706,7 +794,7 @@ function loadPortDirectFallback(id){
       lat, lon, sunrise: sr, sunset: ss,
       marineDays: [], badatimeHourly: [],
       seaTemp: { mainTemp: null, obsTime: "웹 정적 모드(수온은 앱 내 백엔드에서 제공)", stations: [] },
-      windyHourly: hourly, nifs: null
+      windyHourly: hourly, windyDaily, nifs: null
     };
     CUR_DATA = payload;
     renderAll(payload);
@@ -879,6 +967,57 @@ function renderAll(d){
         `<tr><td>${r.date}</td><td>${r.ampm}</td><td>${r.sky}</td><td>${r.windDir}</td><td class="mono">${r.windSpeed}</td><td class="mono">${r.wave}</td></tr>`
       ).join("")}</tbody></table>`;
   } else { mWrap.innerHTML = ""; }
+
+  // 10-Day Future Forecast
+  const fList = document.getElementById("futureList");
+  const wDays = d.windyDaily || [];
+  if(wDays.length){
+    const kDays = ["일","월","화","수","목","금","토"];
+    fList.innerHTML = wDays.map((day, idx)=>{
+      const dt = new Date(day.date + "T00:00:00+09:00");
+      const md = `${dt.getMonth()+1}/${dt.getDate()}(${kDays[dt.getDay()]})`;
+      const dayLbl = idx===0 ? "오늘" : idx===1 ? "내일" : idx===2 ? "모레" : `D+${idx}`;
+      const wi = weatherDesc(day.weatherCode ?? 1);
+      const ico = wi.type==="sun"?"☀️":wi.type==="rain"?"🌧️":wi.type==="snow"?"❄️":"⛅";
+      const wv = day.waveHeightMax;
+      const ws = day.windSpeedMax;
+      const wg = day.windGustsMax;
+      const cls = ((wv!=null && wv>1.3) || (ws!=null && ws>=10)) ? "danger" : ((wv!=null && wv>=1.0) || (ws!=null && ws>=6)) ? "warn" : "";
+      const badgeTxt = cls==="danger" ? "🔴 불가" : cls==="warn" ? "🟡 주의" : "🟢 양호";
+      const wvColor = (wv!=null && wv>1.3) ? "var(--danger)" : (wv!=null && wv>=1.0) ? "var(--warn)" : "var(--aqua)";
+      const arrow = day.windDirDeg!=null ? degToKor(day.windDirDeg) : "-";
+      const slotsHtml = (day.slots||[]).map(s=>{
+        const swi = weatherDesc(s.weatherCode ?? 1);
+        const sico = swi.type==="sun"?"☀️":swi.type==="rain"?"🌧️":swi.type==="snow"?"❄️":"⛅";
+        const swv = s.waveHeight!=null ? s.waveHeight.toFixed(1)+"m" : "-";
+        const swc = (s.waveHeight!=null && s.waveHeight>1.3) ? "var(--danger)" : (s.waveHeight!=null && s.waveHeight>=1.0) ? "var(--warn)" : "var(--aqua)";
+        return `<div class="future-slot">
+          <div style="font-weight:800;">${s.hour.slice(0,2)}시</div>
+          <div style="font-size:15px;margin:2px 0;">${sico}</div>
+          <div class="mono" style="font-weight:800;color:${swc}">${swv}</div>
+          <div class="mono" style="color:var(--muted);">${s.windSpeed!=null?s.windSpeed.toFixed(1):'-'}m/s</div>
+          <div class="mono" style="color:var(--muted);">돌풍${s.windGusts!=null?Math.round(s.windGusts):'-'}</div>
+        </div>`;
+      }).join("");
+      return `<div class="future-item ${cls}" onclick="this.classList.toggle('open')">
+        <div class="future-row">
+          <div>
+            <div class="future-date">${md}</div>
+            <div class="future-sub">${dayLbl} · 강수 ${day.rainProbMax??0}%</div>
+          </div>
+          <div class="future-wx">${ico}</div>
+          <div class="future-metrics">
+            <div><span class="mono" style="font-weight:800;color:${wvColor}">파고 ${wv!=null?wv.toFixed(1)+'m':'-'}</span> · <span class="future-temp mono">${day.tempMin!=null?Math.round(day.tempMin):'-'}°/${day.tempMax!=null?Math.round(day.tempMax):'-'}°</span></div>
+            <div class="mono" style="color:var(--muted);">바람 ${arrow} ${ws!=null?ws.toFixed(1):'-'}m/s · 돌풍 ${wg!=null?wg.toFixed(1):'-'}</div>
+          </div>
+          <div class="future-badge">${badgeTxt}</div>
+        </div>
+        <div class="future-slots">${slotsHtml}</div>
+      </div>`;
+    }).join("");
+  } else {
+    fList.innerHTML = `<div class="future-note">미래 예보 데이터를 불러오지 못했어요.</div>`;
+  }
 
   // Sea Temp & NIFS Depth
   const st = d.seaTemp || {};

@@ -231,11 +231,11 @@ def fetch_open_meteo(lat, lon):
     w_url = (
         f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}"
         "&hourly=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation_probability"
-        "&daily=sunrise,sunset&wind_speed_unit=ms&timezone=Asia/Seoul&forecast_days=3"
+        "&daily=sunrise,sunset&wind_speed_unit=ms&timezone=Asia/Seoul&forecast_days=10"
     )
     m_url = (
         f"https://marine-api.open-meteo.com/v1/marine?latitude={lat}&longitude={lon}"
-        "&hourly=wave_height,wave_direction,wave_period&timezone=Asia/Seoul&forecast_days=3"
+        "&hourly=wave_height,wave_direction,wave_period&timezone=Asia/Seoul&forecast_days=10"
     )
     w_data = json.loads(http_get(w_url, timeout=7))
     m_data = {}
@@ -278,11 +278,57 @@ def fetch_open_meteo(lat, lon):
             }
         )
 
+    by_date = {}
+    for i, t in enumerate(times):
+        d_str = t[:10]
+        hh = t[11:16]
+        mi = m_idx.get(t)
+        rec = {
+            "hour": hh,
+            "temp": wh.get("temperature_2m", [None])[i],
+            "weatherCode": wh.get("weather_code", [0])[i],
+            "windSpeed": wh.get("wind_speed_10m", [None])[i],
+            "windGusts": wh.get("wind_gusts_10m", [None])[i],
+            "windDirDeg": wh.get("wind_direction_10m", [None])[i],
+            "rainProb": wh.get("precipitation_probability", [0])[i],
+            "waveHeight": mh.get("wave_height", [None])[mi] if mi is not None else None,
+            "wavePeriod": mh.get("wave_period", [None])[mi] if mi is not None else None,
+            "waveDirDeg": mh.get("wave_direction", [None])[mi] if mi is not None else None,
+        }
+        by_date.setdefault(d_str, []).append(rec)
+
+    daily_list = []
+    for d_str in sorted(by_date.keys()):
+        recs = by_date[d_str]
+        temps = [r["temp"] for r in recs if r["temp"] is not None]
+        winds = [r["windSpeed"] for r in recs if r["windSpeed"] is not None]
+        gusts = [r["windGusts"] for r in recs if r["windGusts"] is not None]
+        rains = [r["rainProb"] for r in recs if r["rainProb"] is not None]
+        waves = [r["waveHeight"] for r in recs if r["waveHeight"] is not None]
+        mid = next((r for r in recs if r["hour"] == "12:00"), recs[len(recs) // 2])
+        peak_wind = max(recs, key=lambda r: r["windSpeed"] if r["windSpeed"] is not None else -1)
+        peak_wave = max(recs, key=lambda r: r["waveHeight"] if r["waveHeight"] is not None else -1)
+        slots = [r for r in recs if r["hour"] in ("06:00", "09:00", "12:00", "15:00", "18:00")]
+        daily_list.append({
+            "date": d_str,
+            "tempMin": round(min(temps), 1) if temps else None,
+            "tempMax": round(max(temps), 1) if temps else None,
+            "weatherCode": mid.get("weatherCode", 0),
+            "rainProbMax": max(rains) if rains else 0,
+            "windSpeedMax": round(max(winds), 1) if winds else None,
+            "windGustsMax": round(max(gusts), 1) if gusts else None,
+            "windDirDeg": peak_wind.get("windDirDeg"),
+            "waveHeightMax": round(max(waves), 2) if waves else None,
+            "wavePeriod": peak_wave.get("wavePeriod"),
+            "waveDirDeg": peak_wave.get("waveDirDeg"),
+            "slots": slots,
+        })
+
     daily = w_data.get("daily", {})
     sunrise = daily.get("sunrise", [""])[0][11:16] if daily.get("sunrise") else ""
     sunset = daily.get("sunset", [""])[0][11:16] if daily.get("sunset") else ""
 
-    return {"hourly": hourly, "sunrise": sunrise, "sunset": sunset}
+    return {"hourly": hourly, "daily": daily_list, "sunrise": sunrise, "sunset": sunset}
 
 
 def fetch_nifs_depth(lat, lon):
@@ -352,7 +398,9 @@ def build_port_payload(port_id, force=False):
             age = time.time() - os.path.getmtime(cache_path)
             if age < 600:
                 with open(cache_path, "r", encoding="utf-8") as f:
-                    return json.load(f)
+                    cached = json.load(f)
+                if "windyDaily" in cached:
+                    return cached
         except Exception:
             pass
 
@@ -385,6 +433,7 @@ def build_port_payload(port_id, force=False):
         "badatimeHourly": hour_data,
         "seaTemp": temp_data,
         "windyHourly": om_data.get("hourly", []),
+        "windyDaily": om_data.get("daily", []),
         "nifs": nifs_data,
     }
 
