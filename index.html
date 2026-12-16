@@ -228,6 +228,18 @@
   .marine-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
   .marine-table th, .marine-table td { padding: 7px 4px; border-bottom: 1px solid var(--line); text-align: center; }
   .marine-table th { color: var(--muted); font-weight: 600; }
+  .wave-guide { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .wave-guide-head { font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+  .wave-guide-desc { font-size: 11.5px; color: var(--muted); margin: 3px 0 8px; }
+  .wg-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .wg-table th, .wg-table td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; }
+  .wg-table th { color: var(--muted); font-weight: 600; font-size: 11.5px; }
+  .wg-table td:last-child, .wg-table th:last-child { text-align: right; }
+  .wg-table tr.cur-row { background: var(--aqua-soft); font-weight: 700; }
+  .wg-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .wg-pill.safe { background: var(--safe-bg); color: var(--safe); }
+  .wg-pill.warn { background: var(--warn-bg); color: var(--warn); }
+  .wg-pill.danger { background: var(--danger-bg); color: var(--danger); }
   .loading-ov { text-align: center; padding: 16px; color: var(--muted); font-size: 13px; }
 </style>
 </head>
@@ -313,6 +325,17 @@
           <div class="gauge-val mono" id="airTempVal">-- °C</div>
           <div class="gauge-sub" id="weatherSub">강수확률 --%</div>
         </div>
+      </div>
+    </div>
+
+    <div class="wave-guide">
+      <div class="wave-guide-head" onclick="toggleWaveGuide()">
+        <span>🌊 파고에 따른 다이빙 가능 기준</span>
+        <span class="badge" id="wgToggleTxt">접기 ▲</span>
+      </div>
+      <div id="wgBody">
+        <div class="wave-guide-desc">일반적인 레저 스쿠버다이빙 현장에서 참고할 수 있는 실무적 가이드입니다. (1.3m 초과 시 다이빙 불가 기준 적용)</div>
+        <table class="wg-table" id="wgTable"></table>
       </div>
     </div>
   </div>
@@ -714,6 +737,36 @@ function weatherSvgHtml(type){
   return `<circle cx="24" cy="24" r="9" fill="#fbbf24"/><path d="M18 44h28a9 9 0 0 0 1-18 13 13 0 0 0-25-3 10 10 0 0 0-4 21z" fill="#94a3b8"/>`;
 }
 
+const WAVE_GUIDE = [
+  { min: 0,   max: 0.3, label: "0~0.3m",   env: "매우 잔잔함",              judge: "매우 양호",   cls: "safe" },
+  { min: 0.3, max: 0.5, label: "0.3~0.5m", env: "잔잔한 편",                judge: "양호",        cls: "safe" },
+  { min: 0.5, max: 0.8, label: "0.5~0.8m", env: "약간의 파도",              judge: "대체로 가능", cls: "safe" },
+  { min: 0.8, max: 1.0, label: "0.8~1.0m", env: "파도가 제법 있음",         judge: "조건부 가능", cls: "warn" },
+  { min: 1.0, max: 1.5, label: "1.0~1.5m", env: "입출수 및 보트 승하선 주의", judge: "신중한 판단", cls: "warn" },
+  { min: 1.5, max: 2.0, label: "1.5~2.0m", env: "상당히 거친 바다",         judge: "취소 권장",   cls: "danger" },
+  { min: 2.0, max: 99,  label: "2.0m 이상", env: "매우 거친 해상",           judge: "대체로 불가", cls: "danger" }
+];
+let WG_OPEN = true;
+function toggleWaveGuide(){
+  WG_OPEN = !WG_OPEN;
+  document.getElementById("wgBody").style.display = WG_OPEN ? "block" : "none";
+  document.getElementById("wgToggleTxt").textContent = WG_OPEN ? "접기 ▲" : "펼치기 ▼";
+}
+function renderWaveGuide(wave){
+  const tbl = document.getElementById("wgTable");
+  if(!tbl) return;
+  let activeIdx = -1;
+  if(wave != null && !isNaN(wave)){
+    activeIdx = WAVE_GUIDE.findIndex((g, idx) => wave >= g.min && (wave < g.max || idx === WAVE_GUIDE.length - 1));
+  }
+  tbl.innerHTML = `<thead><tr><th>파고(유의파고)</th><th>다이빙 환경</th><th>판단</th></tr></thead><tbody>` +
+    WAVE_GUIDE.map((g, idx)=>`<tr class="${idx===activeIdx?'cur-row':''}">
+      <td class="mono">${g.label}</td>
+      <td>${g.env}</td>
+      <td><span class="wg-pill ${g.cls}">${g.judge}</span></td>
+    </tr>`).join("") + `</tbody>`;
+}
+
 function renderAll(d){
   if(!d || !d.port) return;
   document.getElementById("portTitle").textContent = d.port.name;
@@ -745,7 +798,9 @@ function renderAll(d){
   waveCard.className = "gauge-box " + waveCls;
   document.getElementById("waveSvg").innerHTML = waveSvgHtml(waveColor);
   document.getElementById("waveVal").textContent = wave != null ? `${wave.toFixed(2)} m` : "-- m";
-  document.getElementById("waveSub").textContent = `파주기 ${curW.wavePeriod ? curW.wavePeriod.toFixed(1)+'s' : '--'} · ${wave>1.3?'1.3m 초과 불가':'1.3m 이내'}`;
+  const wgMatch = (wave != null && !isNaN(wave)) ? WAVE_GUIDE.find((g, i)=> wave >= g.min && (wave < g.max || i===WAVE_GUIDE.length-1)) : null;
+  document.getElementById("waveSub").textContent = `파주기 ${curW.wavePeriod ? curW.wavePeriod.toFixed(1)+'s' : '--'} · ${wgMatch ? wgMatch.judge : '--'}${wave>1.3?' (1.3m 초과)':''}`;
+  renderWaveGuide(wave);
 
   // Wind gauge
   const maxWind = Math.max(wind || 0, (gust || 0) * 0.75);
