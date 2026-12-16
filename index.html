@@ -458,14 +458,13 @@
     </div>
   </div>
 
-  <!-- 6. 웨이트 계산기 (Kdiver 기준 · 토글) -->
+  <!-- 6. 웨이트 계산기 (토글) -->
   <div class="card">
     <div class="acc-head" onclick="toggleAcc('wcBody','wcToggleTxt')">
       <div class="card-title" style="margin-bottom:0;">
         <span>⚖️ 스쿠버 웨이트 계산기</span>
       </div>
       <div style="display:flex;align-items:center;gap:6px;">
-        <span class="badge">Kdiver 기준</span>
         <span class="badge" id="wcToggleTxt">펼치기 ▼</span>
       </div>
     </div>
@@ -588,21 +587,19 @@
     </div>
   </div>
 
-  <!-- 7. Kdiver 전국 다이빙 정보 (샵 · 포인트 · 수영장 · 병원 · 토글) -->
+  <!-- 7. 전국 다이빙 정보 (샵 · 수영장 · 병원 · 토글) -->
   <div class="card">
     <div class="acc-head" onclick="toggleAcc('kdBody','kdToggleTxt')">
       <div class="card-title" style="margin-bottom:0;">
-        <span>🗺️ 전국 샵 · 포인트 · 수영장 · 병원</span>
+        <span>🗺️ 전국 샵 · 수영장 · 병원</span>
       </div>
       <div style="display:flex;align-items:center;gap:6px;">
-        <span class="badge" id="kdCountBadge">Kdiver</span>
         <span class="badge" id="kdToggleTxt">펼치기 ▼</span>
       </div>
     </div>
     <div class="acc-body" id="kdBody">
       <div class="tabs-scroll" id="kdTypeTabs">
         <button type="button" class="chip active" data-kd="shops">🏪 샵 (131)</button>
-        <button type="button" class="chip" data-kd="points">📍 포인트 (610)</button>
         <button type="button" class="chip" data-kd="pools">🏊 수영장 (46)</button>
         <button type="button" class="chip" data-kd="med">🏥 병원 (38)</button>
       </div>
