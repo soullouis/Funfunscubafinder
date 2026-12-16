@@ -310,7 +310,7 @@
   <div class="header">
     <div>
       <h1>🤿 뻔Fun스쿠버파인더</h1>
-      <div class="sub">바다타임 · 윈디(ECMWF) · 국립수산과학원 통합 다이빙 컨디션</div>
+      <div class="sub">뻔Fun다이버스의 안전한 다이빙을 위한 스쿠버 파인더!</div>
     </div>
     <button class="btn-icon" id="refreshBtn" onclick="refreshCurrent()">↻ 새로고침</button>
   </div>
@@ -412,14 +412,14 @@
     <div id="marineDaysWrap"></div>
   </div>
 
-  <!-- 3-2. 바다예보 (ECMWF 최대 10일) -->
+  <!-- 3-2. 바다예보 (ECMWF) -->
   <div class="card">
     <div class="card-title">
-      <span>📅 바다예보 (최대 10일)</span>
+      <span>📅 바다예보</span>
       <span class="badge">날짜 탭 → 시간대별</span>
     </div>
     <div class="future-list" id="futureList"></div>
-    <div class="future-note">날씨·바람·돌풍은 최대 10일, 파고는 해양 모델 제공 범위(최대 9일)까지 무료 예보로 표시돼요.</div>
+    <div class="future-note">날씨·바람·돌풍은 최대 10일, 파고는 해양 모델 제공 범위(최대 9일)까지 무료 예보로 표시돼요. (Windy 모델 참고)</div>
   </div>
 
   <!-- 4. 수온 · 수심별 수온 · 작년 과거수온 -->
@@ -617,6 +617,10 @@
         <a href="https://kdiver.com/kr" style="color:var(--aqua);font-weight:700;text-decoration:none;">Kdiver 지도 보기 ↗</a>
       </div>
     </div>
+  </div>
+
+  <div style="text-align:center;padding:8px 6px 4px;font-size:11.5px;color:var(--muted);line-height:1.5;">
+    참고 사이트: 바다타임 · Windy(ECMWF) · 국립수산과학원 · Kdiver
   </div>
 </div>
 
