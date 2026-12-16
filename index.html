@@ -641,6 +641,7 @@
 
 <script src="data/ports.js"></script>
 <script src="data/kdiver_kr.js"></script>
+<script src="data/nifs_snapshot.js"></script>
 <script>
 const POPULAR_PORTS = [
   {id:"197",name:"삼척항",region:"동해",lat:37.4333,lon:129.1833},
@@ -875,12 +876,48 @@ function loadPortDirectFallback(id){
 
     const sr = w.daily && w.daily.sunrise && w.daily.sunrise[0] ? w.daily.sunrise[0].slice(11,16) : "";
     const ss = w.daily && w.daily.sunset && w.daily.sunset[0] ? w.daily.sunset[0].slice(11,16) : "";
+
+    let nifsObj = null;
+    let seaMain = null;
+    let seaObs = "수온 데이터 없음";
+    const snap = window.NIFS_SNAPSHOT;
+    if(snap && Array.isArray(snap.stations) && snap.stations.length){
+      let best = snap.stations[0], bestD = 1e9;
+      for(const st of snap.stations){
+        const dKm = haversineKm(lat, lon, st.lat, st.lng);
+        if(dKm != null && dKm < bestD){ bestD = dKm; best = st; }
+      }
+      const mkLayer = (arr)=> arr ? { temp: arr[0], depth: arr[1] } : { temp: null, depth: null };
+      if(best && best.cur){
+        nifsObj = {
+          stationName: best.n,
+          distKm: bestD,
+          lastYearDate: snap.lastYearDate || "",
+          current: {
+            dt: best.cur.dt || snap.updatedAt,
+            surface: mkLayer(best.cur.s),
+            mid: mkLayer(best.cur.m),
+            bottom: mkLayer(best.cur.b)
+          },
+          lastYear: best.ly ? {
+            dt: best.ly.dt || "",
+            surface: mkLayer(best.ly.s),
+            mid: mkLayer(best.ly.m),
+            bottom: mkLayer(best.ly.b)
+          } : null
+        };
+        const stTemp = parseFloat(best.cur.s && best.cur.s[0]);
+        if(!isNaN(stTemp)) seaMain = stTemp;
+        seaObs = `국립수산과학원 · ${best.n} (${best.cur.dt || snap.updatedAt})`;
+      }
+    }
+
     const payload = {
       port: p, addr: pop ? "실시간 직통 조회 (GitHub Pages)" : `${p.region} 권역 기준 실시간 조회`,
       lat, lon, sunrise: sr, sunset: ss,
       marineDays: [], badatimeHourly: [],
-      seaTemp: { mainTemp: null, obsTime: "웹 정적 모드(수온은 앱 내 백엔드에서 제공)", stations: [] },
-      windyHourly: hourly, windyDaily, nifs: null
+      seaTemp: { mainTemp: seaMain, obsTime: seaObs, stations: [] },
+      windyHourly: hourly, windyDaily, nifs: nifsObj
     };
     CUR_DATA = payload;
     renderAll(payload);
