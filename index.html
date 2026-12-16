@@ -193,6 +193,34 @@
   }
   .future-note { font-size: 11px; color: var(--muted); margin-top: 9px; line-height: 1.4; }
 
+  /* Accordion Toggle Cards */
+  .acc-head {
+    display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer; user-select: none;
+  }
+  .acc-body { display: none; margin-top: 12px; }
+  .acc-body.open { display: block; }
+
+  /* Kdiver KR Directory */
+  .kd-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; max-height: 460px; overflow-y: auto; }
+  .kd-item {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 13px;
+    padding: 10px 12px; font-size: 12.5px; line-height: 1.45;
+  }
+  .kd-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .kd-name { font-weight: 800; font-size: 13.5px; color: var(--ink); }
+  .kd-tag {
+    font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+    background: rgba(2,132,199,.12); color: var(--aqua); white-space: nowrap;
+  }
+  .kd-tag.emer { background: var(--danger-bg); color: var(--danger); }
+  .kd-meta { font-size: 11.5px; color: var(--muted); margin-top: 4px; word-break: keep-all; }
+  .kd-more {
+    width: 100%; margin-top: 8px; padding: 9px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+    font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+
   /* Sea Temp & Depth */
   .depth-grid {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px;
@@ -384,10 +412,10 @@
     <div id="marineDaysWrap"></div>
   </div>
 
-  <!-- 3-2. 윈디(ECMWF) 최대 10일 미래 예보 -->
+  <!-- 3-2. 바다예보 (ECMWF 최대 10일) -->
   <div class="card">
     <div class="card-title">
-      <span>📅 윈디 미래 예보 (최대 10일)</span>
+      <span>📅 바다예보 (최대 10일)</span>
       <span class="badge">날짜 탭 → 시간대별</span>
     </div>
     <div class="future-list" id="futureList"></div>
@@ -430,16 +458,22 @@
     </div>
   </div>
 
-  <!-- 6. 웨이트 계산기 (Kdiver 기준) -->
+  <!-- 6. 웨이트 계산기 (Kdiver 기준 · 토글) -->
   <div class="card">
-    <div class="card-title">
-      <span>⚖️ 스쿠버 웨이트 계산기</span>
+    <div class="acc-head" onclick="toggleAcc('wcBody','wcToggleTxt')">
+      <div class="card-title" style="margin-bottom:0;">
+        <span>⚖️ 스쿠버 웨이트 계산기</span>
+      </div>
       <div style="display:flex;align-items:center;gap:6px;">
-        <button type="button" class="chip" style="padding:3px 9px;font-size:11.5px;" onclick="resetWeightCalc()">↺ 초기화</button>
         <span class="badge">Kdiver 기준</span>
+        <span class="badge" id="wcToggleTxt">펼치기 ▼</span>
       </div>
     </div>
-    <div class="calc-grid">
+    <div class="acc-body" id="wcBody">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
+        <button type="button" class="chip" style="padding:4px 10px;font-size:11.5px;" onclick="resetWeightCalc()">↺ 초기화</button>
+      </div>
+      <div class="calc-grid">
       <div class="field">
         <label>성별</label>
         <div class="seg" id="segSex">
@@ -551,10 +585,43 @@
     </div>
     <div id="wWarnArea"></div>
     <table class="bd-table" id="wBreakdown"></table>
+    </div>
+  </div>
+
+  <!-- 7. Kdiver 전국 다이빙 정보 (샵 · 포인트 · 수영장 · 병원 · 토글) -->
+  <div class="card">
+    <div class="acc-head" onclick="toggleAcc('kdBody','kdToggleTxt')">
+      <div class="card-title" style="margin-bottom:0;">
+        <span>🗺️ 전국 샵 · 포인트 · 수영장 · 병원</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span class="badge" id="kdCountBadge">Kdiver</span>
+        <span class="badge" id="kdToggleTxt">펼치기 ▼</span>
+      </div>
+    </div>
+    <div class="acc-body" id="kdBody">
+      <div class="tabs-scroll" id="kdTypeTabs">
+        <button type="button" class="chip active" data-kd="shops">🏪 샵 (131)</button>
+        <button type="button" class="chip" data-kd="points">📍 포인트 (610)</button>
+        <button type="button" class="chip" data-kd="pools">🏊 수영장 (46)</button>
+        <button type="button" class="chip" data-kd="med">🏥 병원 (38)</button>
+      </div>
+      <div style="display:flex;gap:6px;margin-top:8px;align-items:center;">
+        <input type="text" id="kdSearch" placeholder="이름·지역·주소 검색..." style="flex:1;padding:8px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px;" oninput="renderKdiverList()">
+        <button type="button" class="chip" id="kdNearBtn" onclick="toggleKdNear()" style="white-space:nowrap;">📍 항구 근처순</button>
+      </div>
+      <div class="tabs-scroll" id="kdRegionTabs" style="margin-top:8px;"></div>
+      <div class="kd-list" id="kdList"></div>
+      <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--muted);">
+        <span>출처: Kdiver 한국 데이터</span>
+        <a href="https://kdiver.com/kr" style="color:var(--aqua);font-weight:700;text-decoration:none;">Kdiver 지도 보기 ↗</a>
+      </div>
+    </div>
   </div>
 </div>
 
 <script src="data/ports.js"></script>
+<script src="data/kdiver_kr.js"></script>
 <script>
 const POPULAR_PORTS = [
   {id:"197",name:"삼척항",region:"동해",lat:37.4333,lon:129.1833},
@@ -1288,9 +1355,133 @@ function runWeightCalc(){
   ).join("");
 }
 
+// Accordion & Kdiver Directory
+function toggleAcc(bodyId, txtId){
+  const el = document.getElementById(bodyId);
+  const open = !el.classList.contains("open");
+  el.classList.toggle("open", open);
+  document.getElementById(txtId).textContent = open ? "접기 ▲" : "펼치기 ▼";
+}
+
+let KD_TAB = "shops";
+let KD_REGION = "전체";
+let KD_NEAR = false;
+let KD_LIMIT = 40;
+
+function haversineKm(lat1, lon1, lat2, lon2){
+  if(lat1==null||lon1==null||lat2==null||lon2==null) return null;
+  const R = 6371, rad = Math.PI/180;
+  const dLat = (lat2-lat1)*rad, dLon = (lon2-lon1)*rad;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*rad)*Math.cos(lat2*rad)*Math.sin(dLon/2)**2;
+  return Math.round(R * 2 * Math.asin(Math.sqrt(a)) * 10) / 10;
+}
+
+function toggleKdNear(){
+  KD_NEAR = !KD_NEAR;
+  document.getElementById("kdNearBtn").classList.toggle("active", KD_NEAR);
+  KD_LIMIT = 40;
+  renderKdiverList();
+}
+
+document.querySelectorAll("#kdTypeTabs button").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll("#kdTypeTabs button").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    KD_TAB = btn.dataset.kd;
+    KD_REGION = "전체";
+    KD_LIMIT = 40;
+    renderKdRegions();
+    renderKdiverList();
+  });
+});
+
+function renderKdRegions(){
+  const raw = (window.KDIV_KR && window.KDIV_KR[KD_TAB]) || [];
+  const regs = ["전체", ...Array.from(new Set(raw.map(x=>x.r).filter(Boolean)))];
+  document.getElementById("kdRegionTabs").innerHTML = regs.map(r=>
+    `<button type="button" class="chip ${r===KD_REGION?'active':''}" onclick="setKdRegion('${r}')">${r}</button>`
+  ).join("");
+}
+
+function setKdRegion(r){
+  KD_REGION = r;
+  KD_LIMIT = 40;
+  renderKdRegions();
+  renderKdiverList();
+}
+
+function renderKdiverList(){
+  const db = window.KDIV_KR || {shops:[], points:[], pools:[], med:[]};
+  const q = (document.getElementById("kdSearch").value || "").trim().toLowerCase();
+  const baseLat = CUR_DATA && CUR_DATA.lat, baseLon = CUR_DATA && CUR_DATA.lon;
+
+  let items = (db[KD_TAB] || []).filter(x=>{
+    if(KD_REGION !== "전체" && x.r !== KD_REGION) return false;
+    if(!q) return true;
+    return (x.n||"").toLowerCase().includes(q) || (x.r||"").toLowerCase().includes(q) || (x.s||"").toLowerCase().includes(q) || (x.a||"").toLowerCase().includes(q);
+  }).map(x=>({ ...x, dist: haversineKm(baseLat, baseLon, x.lat, x.lng) }));
+
+  if(KD_NEAR && baseLat != null){
+    items.sort((a,b)=>(a.dist??9999)-(b.dist??9999));
+  }
+
+  const total = items.length;
+  const shown = items.slice(0, KD_LIMIT);
+  const el = document.getElementById("kdList");
+  if(!shown.length){
+    el.innerHTML = `<div style="padding:14px;text-align:center;color:var(--muted);font-size:12.5px;">조건에 맞는 항목이 없어요.</div>`;
+    return;
+  }
+
+  el.innerHTML = shown.map(x=>{
+    const loc = [x.r, x.s].filter(Boolean).join(" · ");
+    const distTxt = x.dist != null ? ` · ${x.dist}km` : "";
+    let tag = loc;
+    let tagCls = "kd-tag";
+    let lines = [];
+
+    if(KD_TAB === "shops"){
+      if(x.a) lines.push(`📍 ${x.a}`);
+      if(x.p) lines.push(`📞 ${x.p}`);
+      if(x.w) lines.push(`🔗 ${x.w.replace(/^https?:\/\//,'').slice(0,36)}`);
+    } else if(KD_TAB === "points"){
+      const dep = (x.d1||x.d2) ? `수심 ${x.d1||'?'}~${x.d2||'?'}m` : "";
+      const info = [dep, x.df, x.ac].filter(Boolean).join(" · ");
+      if(info) lines.push(`🤿 ${info}`);
+    } else if(KD_TAB === "pools"){
+      tag = x.tl || loc;
+      const feeStr = (x.f && x.f.length) ? `입장 ${x.f.map(v=>Number(v).toLocaleString()).join('/')}원` : "";
+      const airStr = x.noAir ? "공기 미제공" : (x.air ? `공기 ${Number(x.air).toLocaleString()}원` : "");
+      const info = [x.dp ? `수심 ${x.dp}m` : "", feeStr, airStr].filter(Boolean).join(" · ");
+      if(info) lines.push(`🏊 ${info}`);
+      if(x.a) lines.push(`📍 ${x.a}`);
+      if(x.p) lines.push(`📞 ${x.p}`);
+    } else if(KD_TAB === "med"){
+      tag = (x.h24 ? "24시간 · " : "") + (x.tl || "진료");
+      if(x.h24 || (x.tl||"").includes("응급") || (x.tl||"").includes("챔버")) tagCls += " emer";
+      const cap = x.cc ? `챔버 ${x.cc}인용` : "";
+      const tel = [x.p, x.p2].filter(Boolean).join(" / ");
+      if(cap) lines.push(`🫧 ${cap}`);
+      if(x.a) lines.push(`📍 ${x.a}`);
+      if(tel) lines.push(`📞 ${tel}`);
+    }
+
+    return `<div class="kd-item">
+      <div class="kd-top">
+        <div class="kd-name">${x.n}</div>
+        <span class="${tagCls}">${tag}</span>
+      </div>
+      <div class="kd-meta">${loc}${distTxt}</div>
+      ${lines.map(l=>`<div class="kd-meta">${l}</div>`).join("")}
+    </div>`;
+  }).join("") + (total > KD_LIMIT ? `<button type="button" class="kd-more" onclick="KD_LIMIT+=40;renderKdiverList()">더 보기 (${shown.length} / ${total})</button>` : "");
+}
+
 // Boot
 renderQuickChips();
 initWeightCalc();
+renderKdRegions();
+renderKdiverList();
 if(CUR_DATA){
   CUR_PORT_ID = String(CUR_DATA.port.id);
   renderAll(CUR_DATA);
