@@ -913,7 +913,7 @@ function loadPortDirectFallback(id){
     }
 
     const payload = {
-      port: p, addr: pop ? "실시간 직통 조회 (GitHub Pages)" : `${p.region} 권역 기준 실시간 조회`,
+      port: p, addr: pop ? "" : `${p.region} 권역 기준 실시간 조회`,
       lat, lon, sunrise: sr, sunset: ss,
       marineDays: [], badatimeHourly: [],
       seaTemp: { mainTemp: seaMain, obsTime: seaObs, stations: [] },
