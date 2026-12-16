@@ -968,7 +968,7 @@ const WAVE_GUIDE = [
   { min: 0.8, max: 1.0, label: "0.8~1.0m", env: "파도가 제법 있음",         judge: "조건부 가능", cls: "warn" },
   { min: 1.0, max: 1.5, label: "1.0~1.5m", env: "입출수 및 보트 승하선 주의", judge: "신중한 판단", cls: "warn" },
   { min: 1.5, max: 2.0, label: "1.5~2.0m", env: "상당히 거친 바다",         judge: "취소 권장",   cls: "danger" },
-  { min: 2.0, max: 99,  label: "2.0m 이상", env: "매우 거친 해상",           judge: "대체로 불가", cls: "danger" }
+  { min: 2.0, max: 99,  label: "2.0m 이상", env: "매우 거친 해상",           judge: "불가", cls: "danger" }
 ];
 let WG_OPEN = true;
 function toggleWaveGuide(){
