@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>뻔Fun스쿠버파인더</title>
+<style>
+  :root {
+    --bg: #f0f6fb;
+    --card: #ffffff;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --ocean: #0b2545;
+    --ocean-mid: #134074;
+    --aqua: #0284c7;
+    --aqua-soft: #e0f2fe;
+    --safe: #10b981;
+    --safe-bg: #ecfdf5;
+    --warn: #f59e0b;
+    --warn-bg: #fffbeb;
+    --danger: #ef4444;
+    --danger-bg: #fef2f2;
+    --radius: 18px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #071324;
+      --card: #0f2038;
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --line: #1e3554;
+      --aqua-soft: #0c2d4d;
+      --safe-bg: rgba(16,185,129,.14);
+      --warn-bg: rgba(245,158,11,.14);
+      --danger-bg: rgba(239,68,68,.15);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
+    line-height: 1.45;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 14px 14px 24px; }
+  .header {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: linear-gradient(135deg, var(--ocean), var(--ocean-mid));
+    color: #fff; padding: 16px 18px; border-radius: var(--radius);
+    box-shadow: 0 8px 24px rgba(11,37,69,.18);
+  }
+  .header h1 { margin: 0; font-family: 'Jua', 'Pretendard', sans-serif; font-size: 22px; letter-spacing: -.3px; }
+  .header .sub { font-size: 12px; opacity: .85; margin-top: 2px; }
+  .btn-icon {
+    background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.24);
+    border-radius: 12px; padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  }
+  .btn-icon:active { transform: scale(.97); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 15px; margin-top: 12px; box-shadow: 0 2px 10px rgba(15,23,42,.04);
+  }
+  .card-title {
+    font-size: 15px; font-weight: 700; margin: 0 0 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .badge {
+    font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+    background: var(--aqua-soft); color: var(--aqua);
+  }
+  .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+  /* Port Picker */
+  .search-row { display: flex; gap: 8px; }
+  .search-input {
+    flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+    font-size: 14px; outline: none;
+  }
+  .search-input:focus { border-color: var(--aqua); }
+  .tabs-scroll {
+    display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 4px;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .tabs-scroll::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer;
+  }
+  .chip.active { background: var(--aqua); color: #fff; border-color: var(--aqua); }
+  .chip.fav { border-color: #fbbf24; background: rgba(251,191,36,.12); }
+  .port-dropdown {
+    margin-top: 8px; max-height: 210px; overflow-y: auto; border: 1px solid var(--line);
+    border-radius: 12px; background: var(--bg); display: none;
+  }
+  .port-dropdown.open { display: block; }
+  .port-opt {
+    padding: 9px 12px; display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--line); cursor: pointer; font-size: 13.5px;
+  }
+  .port-opt:last-child { border-bottom: none; }
+  .port-opt:hover { background: var(--aqua-soft); }
+
+  /* Current Port Banner */
+  .port-head {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+  }
+  .port-name { font-size: 21px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+  .star-btn {
+    background: none; border: none; font-size: 20px; cursor: pointer; padding: 0 2px; line-height: 1;
+  }
+  .port-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .verdict {
+    margin-top: 12px; padding: 12px 14px; border-radius: 14px;
+    display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px;
+  }
+  .verdict.safe { background: var(--safe-bg); color: var(--safe); border: 1px solid rgba(16,185,129,.3); }
+  .verdict.warn { background: var(--warn-bg); color: var(--warn); border: 1px solid rgba(245,158,11,.35); }
+  .verdict.danger { background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(239,68,68,.35); }
+  .verdict .v-sub { font-size: 12px; font-weight: 500; color: var(--ink); opacity: .85; margin-top: 2px; }
+
+  /* 3-Gauge Grid */
+  .gauge-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px;
+  }
+  @media (max-width: 520px) {
+    .gauge-grid { grid-template-columns: 1fr; }
+  }
+  .gauge-box {
+    border: 1px solid var(--line); border-radius: 14px; padding: 12px;
+    display: flex; align-items: center; gap: 12px; background: var(--bg);
+  }
+  .gauge-box.safe { border-color: rgba(16,185,129,.45); background: var(--safe-bg); }
+  .gauge-box.warn { border-color: rgba(245,158,11,.5); background: var(--warn-bg); }
+  .gauge-box.danger { border-color: rgba(239,68,68,.55); background: var(--danger-bg); }
+  .gauge-svg { width: 52px; height: 52px; flex: 0 0 52px; }
+  .gauge-lbl { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  .gauge-val { font-size: 20px; font-weight: 800; line-height: 1.2; margin: 2px 0; }
+  .gauge-sub { font-size: 11.5px; color: var(--muted); }
+
+  /* Hourly strip */
+  .hour-strip {
+    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .hour-strip::-webkit-scrollbar { display: none; }
+  .hour-item {
+    flex: 0 0 76px; border: 1px solid var(--line); border-radius: 14px; padding: 9px 6px;
+    text-align: center; background: var(--bg); font-size: 12px;
+  }
+  .hour-item.danger { border-color: rgba(239,68,68,.5); background: var(--danger-bg); }
+  .hour-item.warn { border-color: rgba(245,158,11,.45); background: var(--warn-bg); }
+  .hour-time { font-weight: 700; font-size: 12px; }
+  .hour-wave { font-weight: 800; font-size: 13px; margin-top: 3px; }
+  .hour-wind { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* Sea Temp & Depth */
+  .depth-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px;
+  }
+  .depth-box {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 14px;
+    padding: 10px; text-align: center;
+  }
+  .depth-lbl { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  .depth-val { font-size: 19px; font-weight: 800; color: var(--aqua); margin: 3px 0; }
+  .depth-ly { font-size: 11px; color: var(--muted); }
+
+  .station-list { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .st-pill {
+    font-size: 12px; padding: 5px 10px; border-radius: 10px;
+    background: var(--bg); border: 1px solid var(--line);
+  }
+
+  /* Suit Section */
+  .suit-hero {
+    display: flex; gap: 14px; align-items: center;
+    background: linear-gradient(135deg, rgba(2,132,199,.08), rgba(16,185,129,.08));
+    border: 1px solid var(--line); border-radius: 16px; padding: 12px;
+  }
+  .suit-img {
+    width: 108px; height: 108px; border-radius: 14px; object-fit: cover;
+    flex: 0 0 108px; border: 1px solid var(--line); background: #fff;
+  }
+  .suit-name { font-size: 18px; font-weight: 800; margin: 0; }
+  .suit-range { font-size: 12.5px; font-weight: 700; color: var(--aqua); margin: 3px 0 6px; }
+  .suit-desc { font-size: 12.5px; color: var(--muted); margin: 0; }
+
+  /* Weight Calculator */
+  .calc-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+  }
+  @media (max-width: 480px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .field select, .field input {
+    width: 100%; padding: 9px 10px; border-radius: 11px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink); font-size: 13.5px; outline: none;
+  }
+  .seg { display: flex; gap: 6px; }
+  .seg button {
+    flex: 1; padding: 8px 6px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .seg button.active { background: var(--aqua); color: #fff; border-color: var(--aqua); }
+
+  .weight-result {
+    margin-top: 14px; padding: 14px; border-radius: 16px;
+    background: linear-gradient(135deg, var(--ocean), var(--ocean-mid));
+    color: #fff; text-align: center;
+  }
+  .weight-kg { font-size: 34px; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
+  .weight-range { font-size: 13px; opacity: .9; margin-top: 2px; }
+  .weight-note { font-size: 12px; opacity: .85; margin-top: 6px; }
+  .bd-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12.5px; }
+  .bd-table td { padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  .bd-table td:last-child { text-align: right; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+  .warn-box {
+    margin-top: 10px; padding: 10px 12px; border-radius: 12px;
+    background: var(--warn-bg); color: var(--warn); font-size: 12.5px; font-weight: 600;
+  }
+  .marine-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+  .marine-table th, .marine-table td { padding: 7px 4px; border-bottom: 1px solid var(--line); text-align: center; }
+  .marine-table th { color: var(--muted); font-weight: 600; }
+  .loading-ov { text-align: center; padding: 16px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div>
+      <h1>🤿 뻔Fun스쿠버파인더</h1>
+      <div class="sub">바다타임 · 윈디(ECMWF) · 국립수산과학원 통합 다이빙 컨디션</div>
+    </div>
+    <button class="btn-icon" id="refreshBtn" onclick="refreshCurrent()">↻ 새로고침</button>
+  </div>
+
+  <!-- 1. 항구 위치별 선택 -->
+  <div class="card">
+    <div class="card-title">
+      <span>📍 다이빙 포인트 / 항구 선택</span>
+      <span class="badge" id="portCountBadge">1,575개 항</span>
+    </div>
+    <div class="search-row">
+      <input type="text" class="search-input" id="portSearch" placeholder="항구명 검색 (예: 삼척, 기사문, 서귀포, 울진...)">
+    </div>
+    <div class="port-dropdown" id="portDropdown"></div>
+    <div class="tabs-scroll" id="regionTabs">
+      <button class="chip active" data-region="전체">전체</button>
+      <button class="chip" data-region="즐겨찾기" id="favTabBtn">★ 즐겨찾기 (0)</button>
+      <button class="chip" data-region="동해">동해</button>
+      <button class="chip" data-region="제주">제주</button>
+      <button class="chip" data-region="남해">남해</button>
+      <button class="chip" data-region="서해">서해</button>
+    </div>
+    <div class="tabs-scroll" id="quickChips"></div>
+  </div>
+
+  <!-- 2. 현재 다이빙 컨디션 판정 & 핵심 지표 -->
+  <div class="card" id="mainCard">
+    <div class="port-head">
+      <div>
+        <div class="port-name">
+          <span id="portTitle">삼척항</span>
+          <button class="star-btn" id="favBtn" onclick="toggleFav()" title="즐겨찾기">☆</button>
+        </div>
+        <div class="port-meta" id="portMeta">불러오는 중...</div>
+      </div>
+      <div style="text-align:right; font-size:12px;">
+        <div>🌅 일출 <strong class="mono" id="sunriseTxt">--:--</strong></div>
+        <div>🌇 일몰 <strong class="mono" id="sunsetTxt">--:--</strong></div>
+      </div>
+    </div>
+
+    <div class="verdict safe" id="verdictBox">
+      <span id="verdictIcon" style="font-size:24px;">🟢</span>
+      <div>
+        <div id="verdictTitle">컨디션 확인 중...</div>
+        <div class="v-sub" id="verdictSub">파고 1.3m 및 풍속/돌풍 기준 분석</div>
+      </div>
+    </div>
+
+    <div class="gauge-grid" id="gaugeGrid">
+      <!-- 파고 카드 -->
+      <div class="gauge-box" id="waveCard">
+        <svg class="gauge-svg" id="waveSvg" viewBox="0 0 64 64"></svg>
+        <div>
+          <div class="gauge-lbl">파고 (1.3m 기준)</div>
+          <div class="gauge-val mono" id="waveVal">-- m</div>
+          <div class="gauge-sub" id="waveSub">주기 --s</div>
+        </div>
+      </div>
+      <!-- 바람/돌풍 카드 -->
+      <div class="gauge-box" id="windCard">
+        <svg class="gauge-svg" id="windSvg" viewBox="0 0 64 64"></svg>
+        <div>
+          <div class="gauge-lbl">풍속 / 돌풍 · 풍향</div>
+          <div class="gauge-val mono" id="windVal">-- m/s</div>
+          <div class="gauge-sub" id="windSub">돌풍 -- m/s</div>
+        </div>
+      </div>
+      <!-- 날씨 카드 -->
+      <div class="gauge-box" id="weatherCard">
+        <svg class="gauge-svg" id="weatherSvg" viewBox="0 0 64 64"></svg>
+        <div>
+          <div class="gauge-lbl">현재 기온 · 날씨</div>
+          <div class="gauge-val mono" id="airTempVal">-- °C</div>
+          <div class="gauge-sub" id="weatherSub">강수확률 --%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 시간별 날씨 · 파고 · 바람/돌풍 (바다타임 + 윈디) -->
+  <div class="card">
+    <div class="card-title">
+      <span>⏱️ 시간별 파고 · 바람 · 날씨</span>
+      <span class="badge">윈디(ECMWF) + 바다타임</span>
+    </div>
+    <div class="hour-strip" id="hourStrip"></div>
+    <div id="marineDaysWrap"></div>
+  </div>
+
+  <!-- 4. 수온 · 수심별 수온 · 작년 과거수온 -->
+  <div class="card">
+    <div class="card-title">
+      <span>🌡️ 수온 · 수심별 수온</span>
+      <span class="badge" id="nifsStationBadge">국립수산과학원</span>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px;">
+      <div>
+        <span style="font-size:12.5px; color:var(--muted);">바다타임 기준 수온</span>
+        <div class="mono" style="font-size:26px; font-weight:800; color:var(--aqua);" id="seaTempMain">-- °C</div>
+      </div>
+      <div style="text-align:right; font-size:12px; color:var(--muted);" id="seaTempMeta">관측시각 확인 중</div>
+    </div>
+
+    <div class="depth-grid" id="depthGrid"></div>
+    <div id="lastYearBanner" style="margin-top:10px; font-size:12.5px; color:var(--muted);"></div>
+    <div class="station-list" id="nearbyStations"></div>
+  </div>
+
+  <!-- 5. 수온별 추천 슈트 -->
+  <div class="card">
+    <div class="card-title">
+      <span>🤿 수온별 추천 슈트</span>
+      <span class="badge" id="suitWaterBadge">현재 수온 기준</span>
+    </div>
+    <div class="tabs-scroll" id="suitTabs"></div>
+    <div class="suit-hero" id="suitHero" style="margin-top:8px;">
+      <img class="suit-img" id="suitImg" src="assets/suit_dry.png" alt="추천 슈트">
+      <div>
+        <h3 class="suit-name" id="suitName">드라이슈트 (Drysuit)</h3>
+        <div class="suit-range mono" id="suitRange">0°C ~ 16°C</div>
+        <p class="suit-desc" id="suitDesc"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. 웨이트 계산기 (Kdiver 기준) -->
+  <div class="card">
+    <div class="card-title">
+      <span>⚖️ 스쿠버 웨이트 계산기</span>
+      <span class="badge">Kdiver 기준</span>
+    </div>
+    <div class="calc-grid">
+      <div class="field">
+        <label>성별</label>
+        <div class="seg" id="segSex">
+          <button type="button" data-val="m" class="active">남성</button>
+          <button type="button" data-val="f">여성</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>수역</label>
+        <div class="seg" id="segWater">
+          <button type="button" data-val="sea" class="active">바닷물</button>
+          <button type="button" data-val="fresh">담수</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>키 (cm)</label>
+        <input type="number" id="wHeight" value="175" min="130" max="220">
+      </div>
+      <div class="field">
+        <label>몸무게 (kg)</label>
+        <input type="number" id="wWeight" value="72" min="35" max="160">
+      </div>
+      <div class="field">
+        <label>체형</label>
+        <select id="wBuild">
+          <option value="lean">마름</option>
+          <option value="normal" selected>보통</option>
+          <option value="solid">통통</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>다이빙 경험</label>
+        <select id="wExp">
+          <option value="novice">초보 (+1.5kg)</option>
+          <option value="normal" selected>보통 (0kg)</option>
+          <option value="expert">고수 (-1kg)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>슈트 종류</label>
+        <select id="wSuit" onchange="toggleSuitFields()">
+          <option value="wet_7">7mm 풀슈트</option>
+          <option value="wet_5" selected>5mm 풀슈트</option>
+          <option value="wet_3">3mm 풀슈트</option>
+          <option value="shorty_3">3mm 쇼티</option>
+          <option value="dry_mem">멤브레인 드라이슈트</option>
+          <option value="dry_neo">네오프렌 드라이슈트</option>
+        </select>
+      </div>
+      <div class="field" id="dryUnderWrap" style="display:none;">
+        <label>드라이 내피</label>
+        <select id="wDryUnder">
+          <option value="none">내피 없음</option>
+          <option value="thin">얇은 내피</option>
+          <option value="mid" selected>보통 내피</option>
+          <option value="thick">두꺼운 내피</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>후드 / 장갑 / 부츠</label>
+        <select id="wAcc">
+          <option value="0">착용 안 함</option>
+          <option value="3">3mm 세트 (후드+장갑+부츠)</option>
+          <option value="5" selected>5mm 세트 (후드+장갑+부츠)</option>
+          <option value="7">7mm 후드 + 5mm 장갑·부츠</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>BCD</label>
+        <select id="wBcd">
+          <option value="jacket" selected>자켓형 BCD</option>
+          <option value="wing_al">윙 + 알루미늄 백플레이트</option>
+          <option value="wing_st">윙 + 스틸 백플레이트</option>
+          <option value="wing_cb">윙 + 카본 백플레이트</option>
+          <option value="wing_soft">윙 + 소프트 백플레이트</option>
+          <option value="none">없음 / 사이드마운트 하네스</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>탱크</label>
+        <select id="wTank">
+          <option value="al80" selected>알루미늄 80 (11L)</option>
+          <option value="al100">알루미늄 100 (13L)</option>
+          <option value="st12">스틸 12L</option>
+          <option value="st15">스틸 15L</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>탱크 구성</label>
+        <select id="wCfg">
+          <option value="single" selected>싱글</option>
+          <option value="double">더블</option>
+          <option value="side">사이드마운트</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="weight-result">
+      <div style="font-size:12px; opacity:.85;">권장 시작 웨이트 (50bar 잔압 기준)</div>
+      <div class="weight-kg" id="wOutKg">-- kg</div>
+      <div class="weight-range" id="wOutRange">권장 범위: -- ~ -- kg</div>
+      <div class="weight-note" id="wOutHeavier">풀 탱크(200bar) 입수 시 약 -- kg 더 무거워요</div>
+    </div>
+    <div id="wWarnArea"></div>
+    <table class="bd-table" id="wBreakdown"></table>
+  </div>
+</div>
+
+<script src="data/ports.js"></script>
+<script>
+const POPULAR_PORTS = [
+  {id:"197",name:"삼척항",region:"동해",lat:37.4333,lon:129.1833},
+  {id:"193",name:"기사문항",region:"동해",lat:38.0167,lon:128.7333},
+  {id:"192",name:"속초",region:"동해",lat:38.2070,lon:128.5918},
+  {id:"496",name:"강릉",region:"동해",lat:37.7519,lon:128.8761},
+  {id:"194",name:"주문진",region:"동해",lat:37.8936,lon:128.8294},
+  {id:"198",name:"후포",region:"동해",lat:36.6789,lon:129.4536},
+  {id:"201",name:"구룡포항",region:"동해",lat:35.9897,lon:129.5564},
+  {id:"18",name:"서귀포",region:"제주",lat:33.2375,lon:126.5653},
+  {id:"17",name:"성산포",region:"제주",lat:33.4731,lon:126.9325},
+  {id:"212",name:"통영",region:"남해",lat:34.8453,lon:128.4331}
+];
+const REGION_COORDS = {
+  "동해": {lat:37.4333,lon:129.1833},
+  "제주": {lat:33.2375,lon:126.5653},
+  "남해": {lat:34.8453,lon:128.4331},
+  "서해": {lat:36.7833,lon:126.1333}
+};
+
+const SUITS = [
+  { key:"dry", name:"드라이슈트 (Drysuit)", min:0, max:16, img:"assets/suit_dry.png",
+    desc:"수온 0°C~16°C 대응. 16°C 이하 동해·겨울철 다이빙의 필수 선택! 보온 내피와 함께 착용하면 저수온에서도 쾌적해요." },
+  { key:"7mm", name:"7mm 풀슈트 (7mm Full)", min:10, max:18, img:"assets/suit_7mm.png",
+    desc:"수온 10°C~18°C 대응. 두꺼운 네오프렌으로 보온력이 높아 초봄·늦가을 국내 바다에 적합해요. (후드·부츠·장갑 권장)" },
+  { key:"5mm", name:"5mm 풀슈트 (5mm Full)", min:16, max:24, img:"assets/suit_5mm.png",
+    desc:"수온 16°C~24°C 대응. 국내 여름~초가을 및 제주 바다에서 가장 많이 쓰는 만능 두께예요." },
+  { key:"3mm", name:"3mm 풀슈트 (3mm Full)", min:24, max:27, img:"assets/suit_3mm.png",
+    desc:"수온 24°C~27°C 대응. 따뜻한 여름철 국내 바다나 동남아·몰디브 리브어보드에서 가볍게 입기 좋아요." },
+  { key:"shorty", name:"쇼티 (Shorty)", min:24, max:35, img:"assets/suit_shorty.png",
+    desc:"수온 24°C~30°C+ 대응. 고수온 열대 바다에서 활동성이 가장 좋은 반팔·반바지 슈트예요." }
+];
+
+let ALL_PORTS = (Array.isArray(window.SCUBA_PORTS) && window.SCUBA_PORTS.length) ? window.SCUBA_PORTS : POPULAR_PORTS.slice();
+let CUR_REGION = "전체";
+let CUR_PORT_ID = localStorage.getItem("scuba.selectedPort") || "197";
+let FAV_PORTS = [];
+try { FAV_PORTS = JSON.parse(localStorage.getItem("scuba.favPorts") || "[]"); } catch(e){ FAV_PORTS = []; }
+let CUR_DATA = window.initialData || null;
+let SELECTED_SUIT_KEY = null;
+
+document.getElementById("portCountBadge").textContent = ALL_PORTS.length.toLocaleString() + "개 항";
+
+function saveFavs(){
+  localStorage.setItem("scuba.favPorts", JSON.stringify(FAV_PORTS));
+}
+function toggleFav(){
+  const idx = FAV_PORTS.indexOf(CUR_PORT_ID);
+  if(idx >= 0) FAV_PORTS.splice(idx, 1);
+  else FAV_PORTS.unshift(CUR_PORT_ID);
+  saveFavs();
+  updateFavBtn();
+  renderQuickChips();
+}
+function updateFavBtn(){
+  const btn = document.getElementById("favBtn");
+  const isFav = FAV_PORTS.includes(CUR_PORT_ID);
+  btn.textContent = isFav ? "★" : "☆";
+  btn.style.color = isFav ? "#f59e0b" : "#94a3b8";
+  const tabBtn = document.getElementById("favTabBtn");
+  if(tabBtn) tabBtn.textContent = `★ 즐겨찾기 (${FAV_PORTS.length})`;
+}
+
+function renderQuickChips(){
+  const wrap = document.getElementById("quickChips");
+  const items = [];
+  if(CUR_REGION === "즐겨찾기"){
+    FAV_PORTS.forEach(id=>{
+      const p = ALL_PORTS.find(x=>String(x.id)===String(id));
+      if(p) items.push({...p, isFav:true});
+    });
+    if(!items.length){
+      wrap.innerHTML = `<span style="font-size:12.5px; color:var(--muted); padding:6px 2px;">아직 즐겨찾기한 항구가 없어요. 항구명 옆 ☆를 눌러 추가해 보세요!</span>`;
+      return;
+    }
+  } else {
+    FAV_PORTS.forEach(id=>{
+      const p = ALL_PORTS.find(x=>String(x.id)===String(id));
+      if(p && (CUR_REGION==="전체" || p.region===CUR_REGION)) items.push({...p, isFav:true});
+    });
+    POPULAR_PORTS.forEach(p=>{
+      if((CUR_REGION==="전체" || p.region===CUR_REGION) && !items.some(x=>String(x.id)===String(p.id))){
+        items.push(p);
+      }
+    });
+    if(CUR_REGION!=="전체" && items.length<8){
+      ALL_PORTS.filter(p=>p.region===CUR_REGION).slice(0, 10-items.length).forEach(p=>{
+        if(!items.some(x=>String(x.id)===String(p.id))) items.push(p);
+      });
+    }
+  }
+  wrap.innerHTML = items.map(p=>
+    `<button class="chip ${String(p.id)===String(CUR_PORT_ID)?'active':''} ${p.isFav?'fav':''}" onclick="selectPort('${p.id}')">${p.isFav?'★ ':''}${p.name}</button>`
+  ).join("");
+}
+
+document.getElementById("regionTabs").addEventListener("click", e=>{
+  const btn = e.target.closest(".chip");
+  if(!btn) return;
+  document.querySelectorAll("#regionTabs .chip").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  CUR_REGION = btn.dataset.region;
+  renderQuickChips();
+  const q = document.getElementById("portSearch").value.trim();
+  if(q) showSearchDropdown(q);
+});
+
+const searchInput = document.getElementById("portSearch");
+const dropdown = document.getElementById("portDropdown");
+searchInput.addEventListener("input", ()=>{
+  const q = searchInput.value.trim();
+  if(!q){ dropdown.classList.remove("open"); return; }
+  showSearchDropdown(q);
+});
+function showSearchDropdown(q){
+  const list = ALL_PORTS.filter(p => {
+    if(CUR_REGION==="즐겨찾기") return FAV_PORTS.includes(String(p.id)) && p.name.includes(q);
+    return (CUR_REGION==="전체" || p.region===CUR_REGION) && p.name.includes(q);
+  }).slice(0, 30);
+  if(!list.length){
+    dropdown.innerHTML = `<div class="port-opt" style="color:var(--muted);">검색 결과가 없어요</div>`;
+  } else {
+    dropdown.innerHTML = list.map(p=>{
+      const f = FAV_PORTS.includes(String(p.id));
+      return `<div class="port-opt" onclick="selectPort('${p.id}')"><strong>${f?'★ ':''}${p.name}</strong><span class="badge">${p.region}</span></div>`;
+    }).join("");
+  }
+  dropdown.classList.add("open");
+}
+
+function selectPort(id){
+  CUR_PORT_ID = String(id);
+  localStorage.setItem("scuba.selectedPort", CUR_PORT_ID);
+  dropdown.classList.remove("open");
+  searchInput.value = "";
+  renderQuickChips();
+  loadPort(CUR_PORT_ID, false);
+}
+
+function refreshCurrent(){
+  loadPort(CUR_PORT_ID, true);
+}
+
+function loadPort(id, force){
+  document.getElementById("portMeta").textContent = "최신 바다 데이터 불러오는 중...";
+  fetch(`api/port?id=${encodeURIComponent(id)}${force?'&refresh=1':''}`)
+    .then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
+    .then(d=>{ CUR_DATA = d; renderAll(d); })
+    .catch(()=> loadPortDirectFallback(id));
+}
+
+function loadPortDirectFallback(id){
+  const p = ALL_PORTS.find(x=>String(x.id)===String(id)) || POPULAR_PORTS[0];
+  const pop = POPULAR_PORTS.find(x=>String(x.id)===String(id));
+  const rc = REGION_COORDS[p.region] || REGION_COORDS["동해"];
+  const lat = (pop && pop.lat) || rc.lat;
+  const lon = (pop && pop.lon) || rc.lon;
+  const wUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation_probability&daily=sunrise,sunset&wind_speed_unit=ms&timezone=Asia/Seoul&forecast_days=3&_=${Date.now()}`;
+  const mUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lon}&hourly=wave_height,wave_direction,wave_period&timezone=Asia/Seoul&forecast_days=3&_=${Date.now()}`;
+  Promise.all([
+    fetch(wUrl).then(r=>r.json()),
+    fetch(mUrl).then(r=>r.json()).catch(()=>({}))
+  ]).then(([w, m])=>{
+    const wh = w.hourly || {}, mh = m.hourly || {};
+    const times = wh.time || [], mTimes = mh.time || [];
+    const mIdx = {}; mTimes.forEach((t,i)=>{ mIdx[t]=i; });
+    const nowIso = new Date(Date.now() + 9*3600*1000).toISOString().slice(0,13) + ":00";
+    let start = times.findIndex(t=>t>=nowIso); if(start<0) start=0;
+    const hourly = [];
+    for(let i=start; i<Math.min(start+24, times.length); i++){
+      const t = times[i], mi = mIdx[t];
+      hourly.push({
+        time:t, hour:t.slice(11,16), date:t.slice(0,10),
+        temp: wh.temperature_2m ? wh.temperature_2m[i] : null,
+        weatherCode: wh.weather_code ? wh.weather_code[i] : 0,
+        windSpeed: wh.wind_speed_10m ? wh.wind_speed_10m[i] : null,
+        windGusts: wh.wind_gusts_10m ? wh.wind_gusts_10m[i] : null,
+        windDirDeg: wh.wind_direction_10m ? wh.wind_direction_10m[i] : null,
+        rainProb: wh.precipitation_probability ? wh.precipitation_probability[i] : 0,
+        waveHeight: (mi!=null && mh.wave_height) ? mh.wave_height[mi] : null,
+        wavePeriod: (mi!=null && mh.wave_period) ? mh.wave_period[mi] : null,
+        waveDirDeg: (mi!=null && mh.wave_direction) ? mh.wave_direction[mi] : null
+      });
+    }
+    const sr = w.daily && w.daily.sunrise && w.daily.sunrise[0] ? w.daily.sunrise[0].slice(11,16) : "";
+    const ss = w.daily && w.daily.sunset && w.daily.sunset[0] ? w.daily.sunset[0].slice(11,16) : "";
+    const payload = {
+      port: p, addr: pop ? "실시간 직통 조회 (GitHub Pages)" : `${p.region} 권역 기준 실시간 조회`,
+      lat, lon, sunrise: sr, sunset: ss,
+      marineDays: [], badatimeHourly: [],
+      seaTemp: { mainTemp: null, obsTime: "웹 정적 모드(수온은 앱 내 백엔드에서 제공)", stations: [] },
+      windyHourly: hourly, nifs: null
+    };
+    CUR_DATA = payload;
+    renderAll(payload);
+  }).catch(()=>{
+    document.getElementById("portMeta").textContent = "데이터를 불러오지 못했어요. 다시 시도해 주세요.";
+  });
+}
+
+function degToKor(deg){
+  if(deg==null || isNaN(deg)) return "-";
+  const dirs = ["북","북북동","북동","동북동","동","동남동","남동","남남동","남","남남서","남서","서남서","서","서북서","북서","북북서"];
+  return dirs[Math.round(((deg % 360) / 22.5)) % 16];
+}
+
+function weatherDesc(code){
+  if(code===0) return {txt:"맑음", type:"sun"};
+  if(code<=3) return {txt:"구름", type:"cloud"};
+  if(code<=48) return {txt:"안개/흐림", type:"cloud"};
+  if(code<=67 || (code>=80 && code<=82)) return {txt:"비", type:"rain"};
+  if(code<=77 || code>=85) return {txt:"눈/진눈깨비", type:"snow"};
+  return {txt:"뇌우/돌풍", type:"rain"};
+}
+
+function waveSvgHtml(color){
+  return `<path d="M4 38 Q14 26 24 38 T44 38 T60 38" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round"/>
+          <path d="M4 50 Q14 38 24 50 T44 50 T60 50" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
+          <circle cx="48" cy="18" r="6" fill="${color}" opacity="0.22"/>`;
+}
+function windSvgHtml(color, deg){
+  const rot = (deg==null || isNaN(deg)) ? 0 : (deg + 180) % 360;
+  return `<circle cx="32" cy="32" r="24" fill="none" stroke="${color}" stroke-width="3" opacity="0.25"/>
+          <g transform="rotate(${rot} 32 32)">
+            <path d="M32 10 L40 34 L32 28 L24 34 Z" fill="${color}"/>
+            <line x1="32" y1="28" x2="32" y2="52" stroke="${color}" stroke-width="4" stroke-linecap="round"/>
+          </g>`;
+}
+function weatherSvgHtml(type){
+  if(type==="sun") return `<circle cx="32" cy="32" r="13" fill="#f59e0b"/><g stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round"><line x1="32" y1="8" x2="32" y2="14"/><line x1="32" y1="50" x2="32" y2="56"/><line x1="8" y1="32" x2="14" y2="32"/><line x1="50" y1="32" x2="56" y2="32"/><line x1="15" y1="15" x2="19" y2="19"/><line x1="45" y1="45" x2="49" y2="49"/><line x1="49" y1="15" x2="45" y2="19"/><line x1="19" y1="45" x2="15" y2="49"/></g>`;
+  if(type==="rain") return `<path d="M18 36h28a9 9 0 0 0 1-18 13 13 0 0 0-25-3 10 10 0 0 0-4 21z" fill="#64748b"/><line x1="22" y1="43" x2="19" y2="53" stroke="#0284c7" stroke-width="3.5" stroke-linecap="round"/><line x1="32" y1="43" x2="29" y2="53" stroke="#0284c7" stroke-width="3.5" stroke-linecap="round"/><line x1="42" y1="43" x2="39" y2="53" stroke="#0284c7" stroke-width="3.5" stroke-linecap="round"/>`;
+  if(type==="snow") return `<path d="M18 36h28a9 9 0 0 0 1-18 13 13 0 0 0-25-3 10 10 0 0 0-4 21z" fill="#94a3b8"/><circle cx="23" cy="48" r="3" fill="#38bdf8"/><circle cx="33" cy="52" r="3" fill="#38bdf8"/><circle cx="43" cy="48" r="3" fill="#38bdf8"/>`;
+  return `<circle cx="24" cy="24" r="9" fill="#fbbf24"/><path d="M18 44h28a9 9 0 0 0 1-18 13 13 0 0 0-25-3 10 10 0 0 0-4 21z" fill="#94a3b8"/>`;
+}
+
+function renderAll(d){
+  if(!d || !d.port) return;
+  document.getElementById("portTitle").textContent = d.port.name;
+  updateFavBtn();
+  const metaParts = [d.port.region];
+  if(d.addr) metaParts.push(d.addr);
+  if(d.lat && d.lon) metaParts.push(`${d.lat.toFixed(2)}°N, ${d.lon.toFixed(2)}°E`);
+  document.getElementById("portMeta").textContent = metaParts.join(" · ");
+  document.getElementById("sunriseTxt").textContent = d.sunrise || "--:--";
+  document.getElementById("sunsetTxt").textContent = d.sunset || "--:--";
+
+  const curW = (d.windyHourly && d.windyHourly[0]) || {};
+  const curB = (d.badatimeHourly && d.badatimeHourly[0]) || {};
+  const wave = curW.waveHeight != null ? curW.waveHeight : curB.wave;
+  const wind = curW.windSpeed != null ? curW.windSpeed : curB.windSpeed;
+  const gust = curW.windGusts;
+  const wDeg = curW.windDirDeg;
+  const wDir = curB.windDir || (wDeg!=null ? degToKor(wDeg)+"풍" : "");
+  const airT = curW.temp != null ? curW.temp : curB.temp;
+  const wInfo = weatherDesc(curW.weatherCode ?? 1);
+
+  // Wave gauge (1.3m rule!)
+  let waveCls = "safe", waveColor = "#10b981";
+  if(wave != null){
+    if(wave > 1.3){ waveCls = "danger"; waveColor = "#ef4444"; }
+    else if(wave >= 1.0){ waveCls = "warn"; waveColor = "#f59e0b"; }
+  }
+  const waveCard = document.getElementById("waveCard");
+  waveCard.className = "gauge-box " + waveCls;
+  document.getElementById("waveSvg").innerHTML = waveSvgHtml(waveColor);
+  document.getElementById("waveVal").textContent = wave != null ? `${wave.toFixed(2)} m` : "-- m";
+  document.getElementById("waveSub").textContent = `파주기 ${curW.wavePeriod ? curW.wavePeriod.toFixed(1)+'s' : '--'} · ${wave>1.3?'1.3m 초과 불가':'1.3m 이내'}`;
+
+  // Wind gauge
+  const maxWind = Math.max(wind || 0, (gust || 0) * 0.75);
+  let windCls = "safe", windColor = "#10b981";
+  if((wind != null && wind >= 10) || (gust != null && gust >= 14)){ windCls = "danger"; windColor = "#ef4444"; }
+  else if((wind != null && wind >= 6) || (gust != null && gust >= 10)){ windCls = "warn"; windColor = "#f59e0b"; }
+  const windCard = document.getElementById("windCard");
+  windCard.className = "gauge-box " + windCls;
+  document.getElementById("windSvg").innerHTML = windSvgHtml(windColor, wDeg);
+  document.getElementById("windVal").textContent = wind != null ? `${wind.toFixed(1)} m/s` : "-- m/s";
+  document.getElementById("windSub").textContent = `${wDir} · 돌풍 ${gust!=null?gust.toFixed(1)+'m/s':'--'}`;
+
+  // Weather gauge
+  document.getElementById("weatherSvg").innerHTML = weatherSvgHtml(wInfo.type);
+  document.getElementById("airTempVal").textContent = airT != null ? `${airT}°C` : "-- °C";
+  document.getElementById("weatherSub").textContent = `${wInfo.txt} · 강수 ${curW.rainProb ?? 0}%`;
+
+  // Verdict Banner
+  const vBox = document.getElementById("verdictBox");
+  const vIcon = document.getElementById("verdictIcon");
+  const vTitle = document.getElementById("verdictTitle");
+  const vSub = document.getElementById("verdictSub");
+  if(waveCls==="danger" || windCls==="danger"){
+    vBox.className = "verdict danger"; vIcon.textContent = "🔴";
+    vTitle.textContent = wave > 1.3 ? "다이빙 불가 (파고 1.3m 초과)" : "강풍·풍랑 주의 (출항 제한 가능)";
+    vSub.textContent = `현재 파고 ${wave??'--'}m · 풍속 ${wind??'--'}m/s · 돌풍 ${gust??'--'}m/s`;
+  } else if(waveCls==="warn" || windCls==="warn"){
+    vBox.className = "verdict warn"; vIcon.textContent = "🟡";
+    vTitle.textContent = "주의 필요 (파고·바람 확인)";
+    vSub.textContent = `파고 ${wave??'--'}m(1.3m 근접) · ${wDir} ${wind??'--'}m/s · 포인트 지형 확인 권장`;
+  } else {
+    vBox.className = "verdict safe"; vIcon.textContent = "🟢";
+    vTitle.textContent = "다이빙 양호 컨디션";
+    vSub.textContent = `파고 ${wave??'--'}m (1.3m 미만) · ${wDir} ${wind??'--'}m/s · 잔잔한 편이에요`;
+  }
+
+  // Hourly Strip
+  const strip = document.getElementById("hourStrip");
+  const hours = (d.windyHourly && d.windyHourly.length) ? d.windyHourly.slice(0, 18) : [];
+  strip.innerHTML = hours.map(h=>{
+    const wv = h.waveHeight;
+    const ws = h.windSpeed;
+    const cls = (wv>1.3 || ws>=10) ? "danger" : (wv>=1.0 || ws>=6) ? "warn" : "";
+    const wi = weatherDesc(h.weatherCode ?? 1);
+    const ico = wi.type==="sun"?"☀️":wi.type==="rain"?"🌧️":wi.type==="snow"?"❄️":"⛅";
+    const arrow = h.windDirDeg!=null ? `<span style="display:inline-block;transform:rotate(${(h.windDirDeg+180)%360}deg)">↑</span>` : "";
+    return `<div class="hour-item ${cls}">
+      <div class="hour-time">${h.hour}</div>
+      <div style="font-size:18px;margin:2px 0;">${ico}</div>
+      <div class="mono" style="font-size:12px;font-weight:700;">${h.temp!=null?Math.round(h.temp)+'°':''}</div>
+      <div class="hour-wave mono" style="color:${wv>1.3?'var(--danger)':wv>=1.0?'var(--warn)':'var(--aqua)'}">${wv!=null?wv.toFixed(1)+'m':'-'}</div>
+      <div class="hour-wind mono">${arrow} ${ws!=null?ws.toFixed(1):'-'}m/s</div>
+      <div class="hour-wind mono">돌풍 ${h.windGusts!=null?h.windGusts.toFixed(1):'-'}</div>
+    </div>`;
+  }).join("");
+
+  // Marine Days table
+  const mWrap = document.getElementById("marineDaysWrap");
+  if(d.marineDays && d.marineDays.length){
+    mWrap.innerHTML = `<table class="marine-table">
+      <thead><tr><th>일자</th><th>구분</th><th>날씨</th><th>풍향</th><th>풍속(m/s)</th><th>파고(m)</th></tr></thead>
+      <tbody>${d.marineDays.slice(0,6).map(r=>
+        `<tr><td>${r.date}</td><td>${r.ampm}</td><td>${r.sky}</td><td>${r.windDir}</td><td class="mono">${r.windSpeed}</td><td class="mono">${r.wave}</td></tr>`
+      ).join("")}</tbody></table>`;
+  } else { mWrap.innerHTML = ""; }
+
+  // Sea Temp & NIFS Depth
+  const st = d.seaTemp || {};
+  const nifs = d.nifs;
+  const surfaceTemp = (nifs && nifs.current && nifs.current.surface && nifs.current.surface.temp)
+    ? parseFloat(nifs.current.surface.temp) : st.mainTemp;
+  document.getElementById("seaTempMain").textContent = st.mainTemp != null ? `${st.mainTemp} °C` : (surfaceTemp!=null?`${surfaceTemp} °C`:'-- °C');
+  document.getElementById("seaTempMeta").textContent = st.obsTime || (nifs&&nifs.current?`수산과학원 ${nifs.current.dt}`:"");
+
+  const dGrid = document.getElementById("depthGrid");
+  const lyBanner = document.getElementById("lastYearBanner");
+  if(nifs && nifs.current){
+    document.getElementById("nifsStationBadge").textContent = `국립수산과학원 · ${nifs.stationName} (${nifs.distKm}km)`;
+    const cur = nifs.current, ly = nifs.lastYear;
+    const layers = [
+      { lbl: `표층 (${cur.surface.depth||5}m)`, val: cur.surface.temp, lyVal: ly&&ly.surface?ly.surface.temp:null },
+      { lbl: `중층 (${cur.mid.depth||15}m)`, val: cur.mid.temp, lyVal: ly&&ly.mid?ly.mid.temp:null },
+      { lbl: `저층 (${cur.bottom.depth||25}m)`, val: cur.bottom.temp, lyVal: ly&&ly.bottom?ly.bottom.temp:null }
+    ];
+    dGrid.innerHTML = layers.map(l=>`
+      <div class="depth-box">
+        <div class="depth-lbl">${l.lbl}</div>
+        <div class="depth-val mono">${l.val!=null?l.val+'°C':'-'}</div>
+        <div class="depth-ly mono">작년 ${l.lyVal!=null?l.lyVal+'°C':'-'}</div>
+      </div>`).join("");
+    if(ly){
+      lyBanner.textContent = `📅 작년 오늘(${nifs.lastYearDate}) ${nifs.stationName} 관측소 수심별 수온과 비교했어요.`;
+    } else {
+      lyBanner.textContent = "";
+    }
+  } else {
+    document.getElementById("nifsStationBadge").textContent = "바다타임 기준";
+    dGrid.innerHTML = "";
+    lyBanner.textContent = st.lastYearBadatime
+      ? `📅 작년 오늘(${st.lastYearBadatime.date}) ${st.lastYearBadatime.station}: ${st.lastYearBadatime.min}°C ~ ${st.lastYearBadatime.max}°C`
+      : "인근 수심별 수온 관측소 자료가 없는 해역이에요.";
+  }
+
+  document.getElementById("nearbyStations").innerHTML = (st.stations || []).map(s=>
+    `<span class="st-pill">${s.name} <strong class="mono">${s.temp}°C</strong> <span style="color:var(--muted)">(${s.dist})</span></span>`
+  ).join("");
+
+  // Suit recommendation
+  renderSuitSection(surfaceTemp);
+}
+
+function pickSuitForTemp(t){
+  if(t==null || isNaN(t)) return SUITS[0];
+  if(t < 10) return SUITS[0];       // Drysuit (0~16)
+  if(t < 16) return SUITS[0];       // Drysuit (0~16) overlaps 7mm (10~18) -> Drysuit safer in KR
+  if(t < 18) return SUITS[1];       // 7mm (10~18) overlaps 5mm (16~24)
+  if(t < 24) return SUITS[2];       // 5mm (16~24)
+  if(t < 27) return SUITS[3];       // 3mm (24~27)
+  return SUITS[4];                  // Shorty (24~30+)
+}
+
+function renderSuitSection(temp){
+  const rec = pickSuitForTemp(temp);
+  if(!SELECTED_SUIT_KEY) SELECTED_SUIT_KEY = rec.key;
+  document.getElementById("suitWaterBadge").textContent = temp!=null ? `현재 수온 ${temp}°C → ${rec.name.split(" ")[0]} 추천` : "수온별 가이드";
+  const tabs = document.getElementById("suitTabs");
+  tabs.innerHTML = SUITS.map(s=>`
+    <button class="chip ${s.key===SELECTED_SUIT_KEY?'active':''}" onclick="selectSuit('${s.key}')">
+      ${s.key===rec.key?'★ ':''}${s.name.split(" ")[0]} (${s.min}~${s.max}°C)
+    </button>`).join("");
+  const cur = SUITS.find(s=>s.key===SELECTED_SUIT_KEY) || rec;
+  document.getElementById("suitImg").src = cur.img;
+  document.getElementById("suitName").textContent = cur.name;
+  document.getElementById("suitRange").textContent = `적정 수온: ${cur.min}°C ~ ${cur.max}°C`;
+  document.getElementById("suitDesc").textContent = cur.desc;
+}
+
+function selectSuit(k){
+  SELECTED_SUIT_KEY = k;
+  const st = CUR_DATA && CUR_DATA.seaTemp ? CUR_DATA.seaTemp.mainTemp : null;
+  const nt = CUR_DATA && CUR_DATA.nifs && CUR_DATA.nifs.current && CUR_DATA.nifs.current.surface ? parseFloat(CUR_DATA.nifs.current.surface.temp) : st;
+  renderSuitSection(nt);
+}
+
+/* ====== Kdiver Weight Calculator (exact formula) ====== */
+const WC = (function(){
+  const RHO_SEA=1.025, RHO_FRESH=1, RHO_NEO=0.23, NEO_DERATE=0.78;
+  const BODY_RHO={lean:1.015, normal:1.001, solid:0.99};
+  const COVER={full:0.8, shorty:0.5, hood:0.09, gloves:0.06, boots:0.07};
+  const BCD={
+    jacket:{label:"자켓형 BCD",b:1.5}, wing_al:{label:"윙 + 알루미늄 백플레이트",b:-0.5},
+    wing_st:{label:"윙 + 스틸 백플레이트",b:-2}, wing_cb:{label:"윙 + 카본 백플레이트",b:-0.2},
+    wing_soft:{label:"윙 + 소프트 백플레이트",b:0.5}, none:{label:"없음 / 사이드마운트",b:0}
+  };
+  const TANK={
+    al80:{label:"알루미늄 80 (11L)",empty:1.34,v:11.1,mat:"aluminum"},
+    al100:{label:"알루미늄 100 (13L)",empty:1.2,v:13,mat:"aluminum"},
+    st12:{label:"스틸 12L",empty:-1,v:12,mat:"steel"},
+    st15:{label:"스틸 15L",empty:-2,v:15,mat:"steel"}
+  };
+  const DRY_SHELL={neoprene:{label:"네오프렌 드라이",b:4}, membrane:{label:"멤브레인 드라이",b:1.5}};
+  const DRY_UNDER={none:{label:"내피 없음",b:0.6}, thin:{label:"얇은 내피",b:2.5}, mid:{label:"보통 내피",b:4.5}, thick:{label:"두꺼운 내피",b:6}};
+  const RIG={single:-1.5, double:-2.2, side:-2.35}, MANI={steel:-2.2, aluminum:-2};
+  const EXP={novice:{label:"초보",b:1.5}, normal:{label:"보통",b:0}, expert:{label:"고수",b:-1}};
+  const RES_BAR=50, FULL_BAR=200, AIR_KG=0.0012, STOP_SQUEEZE=0.75;
+  function bsa(h,w){ return 0.007184 * Math.pow(h,0.725) * Math.pow(w,0.425); }
+  function neo(area,t,rhoW){ return t ? area*(t/1000)*1000*(rhoW-RHO_NEO)*NEO_DERATE : 0; }
+  function r5(v){ return Math.round(v*2)/2; }
+  function calc(i){
+    const rhoW = i.water==="fresh" ? RHO_FRESH : RHO_SEA;
+    const A = bsa(i.height, i.weight), scale = A/1.85;
+    const rows = [], warn = [];
+    const rhoB = (BODY_RHO[i.build]||1.001) + (i.sex==="f"?-0.01:0);
+    const bBody = i.weight * (rhoW/rhoB - 1);
+    rows.push({k:`몸 (${Math.round(A*100)/100}㎡ · ${i.sex==="f"?"여":"남"})`, v:bBody});
+    let bSuit = 0, wetMax = 0;
+    if(i.suitKind==="dry"){
+      const sh = DRY_SHELL[i.dryShell], un = DRY_UNDER[i.dryUnder];
+      bSuit = (sh.b + un.b) * scale;
+      rows.push({k:`${sh.label} + ${un.label}`, v:bSuit});
+    } else {
+      const cut = i.suitKind==="shorty" ? "shorty" : "full";
+      wetMax = i.suitMm;
+      bSuit = neo(A*COVER[cut], i.suitMm, rhoW);
+      rows.push({k:`${cut==="shorty"?"쇼티":"웻슈트"} ${i.suitMm}mm`, v:bSuit});
+    }
+    let acc = 0;
+    if(i.accMm > 0){
+      const hm = i.accMm===7 ? 7 : i.accMm;
+      const gm = i.accMm===7 ? 5 : i.accMm;
+      acc += neo(A*COVER.hood, hm, rhoW) + neo(A*COVER.gloves, gm, rhoW) + neo(A*COVER.boots, gm, rhoW);
+      rows.push({k:`후드·장갑·부츠 (${i.accMm}mm)`, v:acc});
+    }
+    const bc = BCD[i.bcd];
+    rows.push({k:bc.label, v:bc.b});
+    const tk0 = TANK[i.tank];
+    let tkEmpty = tk0.empty, tkFull = tk0.empty - (FULL_BAR-RES_BAR)*tk0.v*AIR_KG;
+    let tLabel = tk0.label;
+    if(i.cfg!=="single"){
+      const mani = i.cfg==="double" ? MANI[tk0.mat] : 0;
+      tkEmpty = 2*tkEmpty + mani; tkFull = 2*tkFull + mani;
+      tLabel = (i.cfg==="double"?"더블 ":"사이드마운트 ") + tLabel;
+    }
+    rows.push({k:`${tLabel} (빈 탱크)`, v:tkEmpty});
+    const rig = RIG[i.cfg];
+    rows.push({k:"호흡기 · 핀 · 게이지", v:rig});
+    const neoPart = i.suitKind==="dry" ? acc : bSuit + acc;
+    const dryPart = i.suitKind==="dry" ? bSuit : 0;
+    const squeezed = neoPart * STOP_SQUEEZE + dryPart;
+    if(neoPart > 0) rows.push({k:"5m 네오프렌 압착 보정", v:neoPart*STOP_SQUEEZE - neoPart});
+    let sum = bBody + squeezed + bc.b + tkEmpty + rig;
+    if(i.water==="fresh"){
+      const d = -14*(RHO_SEA-RHO_FRESH);
+      rows.push({k:"담수 · 장비 배수량", v:d}); sum += d;
+    }
+    const ex = EXP[i.exp];
+    if(ex.b){ rows.push({k:`경험 보정 (${ex.label})`, v:ex.b}); sum += ex.b; }
+    const kg = Math.max(0, sum);
+    if(sum < 0) warn.push("이 조합은 웨이트 없이도 가라앉아요. 오히려 부력을 더해야 할 수 있어요.");
+    if(i.suitKind!=="dry" && wetMax>=7 && /^al/.test(i.tank)) warn.push("두꺼운 7mm 슈트 + 알루미늄 탱크는 웨이트가 많이 필요해요. 스틸 탱크면 약 3kg 줄어요.");
+    return {kg:r5(kg), min:r5(Math.max(0,kg-1)), max:r5(kg+1), heavier:r5(tkEmpty-tkFull), rows, warn};
+  }
+  return {calc};
+})();
+
+let wSex = "m", wWater = "sea";
+function initWeightCalc(){
+  try {
+    const saved = JSON.parse(localStorage.getItem("scuba.weightInputs.v1") || "null");
+    if(saved){
+      wSex = saved.sex || "m"; wWater = saved.water || "sea";
+      document.getElementById("wHeight").value = saved.h || 175;
+      document.getElementById("wWeight").value = saved.w || 72;
+      document.getElementById("wBuild").value = saved.build || "normal";
+      document.getElementById("wExp").value = saved.exp || "normal";
+      document.getElementById("wSuit").value = saved.suit || "wet_5";
+      document.getElementById("wDryUnder").value = saved.dryUnder || "mid";
+      document.getElementById("wAcc").value = saved.acc || "5";
+      document.getElementById("wBcd").value = saved.bcd || "jacket";
+      document.getElementById("wTank").value = saved.tank || "al80";
+      document.getElementById("wCfg").value = saved.cfg || "single";
+    }
+  } catch(e){}
+  document.querySelectorAll("#segSex button").forEach(b=>b.classList.toggle("active", b.dataset.val===wSex));
+  document.querySelectorAll("#segWater button").forEach(b=>b.classList.toggle("active", b.dataset.val===wWater));
+  toggleSuitFields();
+  runWeightCalc();
+}
+
+document.getElementById("segSex").addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  wSex = b.dataset.val;
+  document.querySelectorAll("#segSex button").forEach(x=>x.classList.toggle("active", x===b));
+  runWeightCalc();
+});
+document.getElementById("segWater").addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  wWater = b.dataset.val;
+  document.querySelectorAll("#segWater button").forEach(x=>x.classList.toggle("active", x===b));
+  runWeightCalc();
+});
+["wHeight","wWeight","wBuild","wExp","wSuit","wDryUnder","wAcc","wBcd","wTank","wCfg"].forEach(id=>{
+  document.getElementById(id).addEventListener("input", runWeightCalc);
+  document.getElementById(id).addEventListener("change", runWeightCalc);
+});
+
+function toggleSuitFields(){
+  const s = document.getElementById("wSuit").value;
+  document.getElementById("dryUnderWrap").style.display = s.startsWith("dry_") ? "block" : "none";
+}
+
+function runWeightCalc(){
+  const sv = document.getElementById("wSuit").value;
+  const h = Math.max(130, Number(document.getElementById("wHeight").value)||175);
+  const w = Math.max(35, Number(document.getElementById("wWeight").value)||72);
+  const build = document.getElementById("wBuild").value;
+  const exp = document.getElementById("wExp").value;
+  const dryUnder = document.getElementById("wDryUnder").value;
+  const accMm = Number(document.getElementById("wAcc").value)||0;
+  const bcd = document.getElementById("wBcd").value;
+  const tank = document.getElementById("wTank").value;
+  const cfg = document.getElementById("wCfg").value;
+
+  localStorage.setItem("scuba.weightInputs.v1", JSON.stringify({sex:wSex,water:wWater,h,w,build,exp,suit:sv,dryUnder,acc:String(accMm),bcd,tank,cfg}));
+
+  let suitKind = "wet", suitMm = 5, dryShell = "membrane";
+  if(sv==="wet_7") suitMm=7;
+  else if(sv==="wet_5") suitMm=5;
+  else if(sv==="wet_3") suitMm=3;
+  else if(sv==="shorty_3"){ suitKind="shorty"; suitMm=3; }
+  else if(sv==="dry_mem"){ suitKind="dry"; dryShell="membrane"; }
+  else if(sv==="dry_neo"){ suitKind="dry"; dryShell="neoprene"; }
+
+  const res = WC.calc({sex:wSex,water:wWater,height:h,weight:w,build,exp,suitKind,suitMm,dryShell,dryUnder,accMm,bcd,tank,cfg});
+  document.getElementById("wOutKg").textContent = `${res.kg} kg`;
+  document.getElementById("wOutRange").textContent = `권장 범위: ${res.min} ~ ${res.max} kg`;
+  document.getElementById("wOutHeavier").textContent = `풀 탱크(200bar)로 입수하면 약 ${res.heavier} kg 더 무거워요`;
+  document.getElementById("wWarnArea").innerHTML = res.warn.map(x=>`<div class="warn-box">⚠️ ${x}</div>`).join("");
+  document.getElementById("wBreakdown").innerHTML = res.rows.map(r=>
+    `<tr><td>${r.k}</td><td>${r.v>0?'+':''}${r.v.toFixed(1)} kg</td></tr>`
+  ).join("");
+}
+
+// Boot
+renderQuickChips();
+initWeightCalc();
+if(CUR_DATA){
+  CUR_PORT_ID = String(CUR_DATA.port.id);
+  renderAll(CUR_DATA);
+  if(localStorage.getItem("scuba.selectedPort") && localStorage.getItem("scuba.selectedPort") !== CUR_PORT_ID){
+    loadPort(localStorage.getItem("scuba.selectedPort"), false);
+  }
+} else {
+  loadPort(CUR_PORT_ID, false);
+}
+</script>
+</body>
+</html>
