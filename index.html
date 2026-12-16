@@ -390,7 +390,10 @@
   <div class="card">
     <div class="card-title">
       <span>⚖️ 스쿠버 웨이트 계산기</span>
-      <span class="badge">Kdiver 기준</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button type="button" class="chip" style="padding:3px 9px;font-size:11.5px;" onclick="resetWeightCalc()">↺ 초기화</button>
+        <span class="badge">Kdiver 기준</span>
+      </div>
     </div>
     <div class="calc-grid">
       <div class="field">
@@ -1070,6 +1073,25 @@ document.getElementById("segWater").addEventListener("click", e=>{
 function toggleSuitFields(){
   const s = document.getElementById("wSuit").value;
   document.getElementById("dryUnderWrap").style.display = s.startsWith("dry_") ? "block" : "none";
+}
+
+function resetWeightCalc(){
+  wSex = "m"; wWater = "sea";
+  document.getElementById("wHeight").value = 175;
+  document.getElementById("wWeight").value = 72;
+  document.getElementById("wBuild").value = "normal";
+  document.getElementById("wExp").value = "normal";
+  document.getElementById("wSuit").value = "wet_5";
+  document.getElementById("wDryUnder").value = "mid";
+  document.getElementById("wAcc").value = "5";
+  document.getElementById("wBcd").value = "jacket";
+  document.getElementById("wTank").value = "al80";
+  document.getElementById("wCfg").value = "single";
+  document.querySelectorAll("#segSex button").forEach(b=>b.classList.toggle("active", b.dataset.val==="m"));
+  document.querySelectorAll("#segWater button").forEach(b=>b.classList.toggle("active", b.dataset.val==="sea"));
+  toggleSuitFields();
+  localStorage.removeItem("scuba.weightInputs.v1");
+  runWeightCalc();
 }
 
 function runWeightCalc(){
