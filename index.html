@@ -294,7 +294,7 @@
       <span id="verdictIcon" style="font-size:24px;">🟢</span>
       <div>
         <div id="verdictTitle">컨디션 확인 중...</div>
-        <div class="v-sub" id="verdictSub">파고 1.3m 및 풍속/돌풍 기준 분석</div>
+        <div class="v-sub" id="verdictSub">파고 및 풍속/돌풍 기준 분석</div>
       </div>
     </div>
 
@@ -303,7 +303,7 @@
       <div class="gauge-box" id="waveCard">
         <svg class="gauge-svg" id="waveSvg" viewBox="0 0 64 64"></svg>
         <div>
-          <div class="gauge-lbl">파고 (1.3m 기준)</div>
+          <div class="gauge-lbl">파고</div>
           <div class="gauge-val mono" id="waveVal">-- m</div>
           <div class="gauge-sub" id="waveSub">주기 --s</div>
         </div>
@@ -812,7 +812,7 @@ function renderAll(d){
   document.getElementById("waveSvg").innerHTML = waveSvgHtml(waveColor);
   document.getElementById("waveVal").textContent = wave != null ? `${wave.toFixed(2)} m` : "-- m";
   const wgMatch = (wave != null && !isNaN(wave)) ? WAVE_GUIDE.find((g, i)=> wave >= g.min && (wave < g.max || i===WAVE_GUIDE.length-1)) : null;
-  document.getElementById("waveSub").textContent = `파주기 ${curW.wavePeriod ? curW.wavePeriod.toFixed(1)+'s' : '--'} · ${wgMatch ? wgMatch.judge : '--'}${wave>1.3?' (1.3m 초과)':''}`;
+  document.getElementById("waveSub").textContent = `파주기 ${curW.wavePeriod ? curW.wavePeriod.toFixed(1)+'s' : '--'} · ${wgMatch ? wgMatch.judge : '--'}`;
   renderWaveGuide(wave);
 
   // Wind gauge
@@ -838,16 +838,16 @@ function renderAll(d){
   const vSub = document.getElementById("verdictSub");
   if(waveCls==="danger" || windCls==="danger"){
     vBox.className = "verdict danger"; vIcon.textContent = "🔴";
-    vTitle.textContent = wave > 1.3 ? "다이빙 불가 (파고 1.3m 초과)" : "강풍·풍랑 주의 (출항 제한 가능)";
+    vTitle.textContent = wave > 1.3 ? "다이빙 불가 (높은 파고)" : "강풍·풍랑 주의 (출항 제한 가능)";
     vSub.textContent = `현재 파고 ${wave??'--'}m · 풍속 ${wind??'--'}m/s · 돌풍 ${gust??'--'}m/s`;
   } else if(waveCls==="warn" || windCls==="warn"){
     vBox.className = "verdict warn"; vIcon.textContent = "🟡";
     vTitle.textContent = "주의 필요 (파고·바람 확인)";
-    vSub.textContent = `파고 ${wave??'--'}m(1.3m 근접) · ${wDir} ${wind??'--'}m/s · 포인트 지형 확인 권장`;
+    vSub.textContent = `파고 ${wave??'--'}m · ${wDir} ${wind??'--'}m/s · 포인트 지형 확인 권장`;
   } else {
     vBox.className = "verdict safe"; vIcon.textContent = "🟢";
     vTitle.textContent = "다이빙 양호 컨디션";
-    vSub.textContent = `파고 ${wave??'--'}m (1.3m 미만) · ${wDir} ${wind??'--'}m/s · 잔잔한 편이에요`;
+    vSub.textContent = `파고 ${wave??'--'}m · ${wDir} ${wind??'--'}m/s · 잔잔한 편이에요`;
   }
 
   // Hourly Strip
