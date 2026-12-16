@@ -412,15 +412,16 @@
       </div>
       <div class="field">
         <label>키 (cm)</label>
-        <input type="number" id="wHeight" value="175" min="130" max="220">
+        <input type="number" id="wHeight" value="175" min="130" max="220" placeholder="예: 175">
       </div>
       <div class="field">
         <label>몸무게 (kg)</label>
-        <input type="number" id="wWeight" value="72" min="35" max="160">
+        <input type="number" id="wWeight" value="72" min="35" max="160" placeholder="예: 72">
       </div>
       <div class="field">
         <label>체형</label>
         <select id="wBuild">
+          <option value="">선택</option>
           <option value="lean">마름</option>
           <option value="normal" selected>보통</option>
           <option value="solid">통통</option>
@@ -429,6 +430,7 @@
       <div class="field">
         <label>다이빙 경험</label>
         <select id="wExp">
+          <option value="">선택</option>
           <option value="novice">초보 (+1.5kg)</option>
           <option value="normal" selected>보통 (0kg)</option>
           <option value="expert">고수 (-1kg)</option>
@@ -437,6 +439,7 @@
       <div class="field">
         <label>슈트 종류</label>
         <select id="wSuit" onchange="toggleSuitFields()">
+          <option value="">선택</option>
           <option value="wet_7">7mm 풀슈트</option>
           <option value="wet_5" selected>5mm 풀슈트</option>
           <option value="wet_3">3mm 풀슈트</option>
@@ -448,6 +451,7 @@
       <div class="field" id="dryUnderWrap" style="display:none;">
         <label>드라이 내피</label>
         <select id="wDryUnder">
+          <option value="">선택</option>
           <option value="none">내피 없음</option>
           <option value="thin">얇은 내피</option>
           <option value="mid" selected>보통 내피</option>
@@ -457,6 +461,7 @@
       <div class="field">
         <label>후드 / 장갑 / 부츠</label>
         <select id="wAcc">
+          <option value="">선택</option>
           <option value="0">착용 안 함</option>
           <option value="3">3mm 세트 (후드+장갑+부츠)</option>
           <option value="5" selected>5mm 세트 (후드+장갑+부츠)</option>
@@ -466,6 +471,7 @@
       <div class="field">
         <label>BCD</label>
         <select id="wBcd">
+          <option value="">선택</option>
           <option value="jacket" selected>자켓형 BCD</option>
           <option value="wing_al">윙 + 알루미늄 백플레이트</option>
           <option value="wing_st">윙 + 스틸 백플레이트</option>
@@ -508,16 +514,18 @@
 <script>
 const POPULAR_PORTS = [
   {id:"197",name:"삼척항",region:"동해",lat:37.4333,lon:129.1833},
-  {id:"193",name:"기사문항",region:"동해",lat:38.0167,lon:128.7333},
+  {id:"445",name:"수산항(양양)",region:"동해",lat:38.0744,lon:128.6789},
+  {id:"193",name:"기사문항(양양)",region:"동해",lat:38.0167,lon:128.7333},
   {id:"192",name:"속초",region:"동해",lat:38.2070,lon:128.5918},
   {id:"496",name:"강릉",region:"동해",lat:37.7519,lon:128.8761},
   {id:"194",name:"주문진",region:"동해",lat:37.8936,lon:128.8294},
-  {id:"198",name:"후포",region:"동해",lat:36.6789,lon:129.4536},
-  {id:"201",name:"구룡포항",region:"동해",lat:35.9897,lon:129.5564},
-  {id:"18",name:"서귀포",region:"제주",lat:33.2375,lon:126.5653},
-  {id:"17",name:"성산포",region:"제주",lat:33.4731,lon:126.9325},
-  {id:"212",name:"통영",region:"남해",lat:34.8453,lon:128.4331}
+  {id:"203",name:"후포",region:"동해",lat:36.6789,lon:129.4536},
+  {id:"209",name:"구룡포항",region:"동해",lat:35.9897,lon:129.5564},
+  {id:"72",name:"서귀포",region:"제주",lat:33.2375,lon:126.5653},
+  {id:"71",name:"성산포",region:"제주",lat:33.4731,lon:126.9325},
+  {id:"25",name:"통영",region:"남해",lat:34.8453,lon:128.4331}
 ];
+const YANGYANG_PORT_IDS = new Set(["445","193","531","1562","1563"]);
 const REGION_COORDS = {
   "동해": {lat:37.4333,lon:129.1833},
   "제주": {lat:33.2375,lon:126.5653},
@@ -621,15 +629,17 @@ searchInput.addEventListener("input", ()=>{
 });
 function showSearchDropdown(q){
   const list = ALL_PORTS.filter(p => {
-    if(CUR_REGION==="즐겨찾기") return FAV_PORTS.includes(String(p.id)) && p.name.includes(q);
-    return (CUR_REGION==="전체" || p.region===CUR_REGION) && p.name.includes(q);
+    const matchName = p.name.includes(q) || (q.includes("양양") && YANGYANG_PORT_IDS.has(String(p.id)));
+    if(CUR_REGION==="즐겨찾기") return FAV_PORTS.includes(String(p.id)) && matchName;
+    return (CUR_REGION==="전체" || p.region===CUR_REGION) && matchName;
   }).slice(0, 30);
   if(!list.length){
     dropdown.innerHTML = `<div class="port-opt" style="color:var(--muted);">검색 결과가 없어요</div>`;
   } else {
     dropdown.innerHTML = list.map(p=>{
       const f = FAV_PORTS.includes(String(p.id));
-      return `<div class="port-opt" onclick="selectPort('${p.id}')"><strong>${f?'★ ':''}${p.name}</strong><span class="badge">${p.region}</span></div>`;
+      const tag = YANGYANG_PORT_IDS.has(String(p.id)) ? `양양 · ${p.region}` : p.region;
+      return `<div class="port-opt" onclick="selectPort('${p.id}')"><strong>${f?'★ ':''}${p.name}</strong><span class="badge">${tag}</span></div>`;
     }).join("");
   }
   dropdown.classList.add("open");
@@ -1034,15 +1044,15 @@ function initWeightCalc(){
   try {
     const saved = JSON.parse(localStorage.getItem("scuba.weightInputs.v1") || "null");
     if(saved){
-      wSex = saved.sex || "m"; wWater = saved.water || "sea";
-      document.getElementById("wHeight").value = saved.h || 175;
-      document.getElementById("wWeight").value = saved.w || 72;
-      document.getElementById("wBuild").value = saved.build || "normal";
-      document.getElementById("wExp").value = saved.exp || "normal";
-      document.getElementById("wSuit").value = saved.suit || "wet_5";
-      document.getElementById("wDryUnder").value = saved.dryUnder || "mid";
-      document.getElementById("wAcc").value = saved.acc || "5";
-      document.getElementById("wBcd").value = saved.bcd || "jacket";
+      wSex = saved.sex || ""; wWater = saved.water || "";
+      document.getElementById("wHeight").value = saved.h || "";
+      document.getElementById("wWeight").value = saved.w || "";
+      document.getElementById("wBuild").value = saved.build || "";
+      document.getElementById("wExp").value = saved.exp || "";
+      document.getElementById("wSuit").value = saved.suit || "";
+      document.getElementById("wDryUnder").value = saved.dryUnder || "";
+      document.getElementById("wAcc").value = saved.acc || "";
+      document.getElementById("wBcd").value = saved.bcd || "";
       document.getElementById("wTank").value = saved.tank || "al80";
       document.getElementById("wCfg").value = saved.cfg || "single";
     }
@@ -1076,37 +1086,50 @@ function toggleSuitFields(){
 }
 
 function resetWeightCalc(){
-  wSex = "m"; wWater = "sea";
-  document.getElementById("wHeight").value = 175;
-  document.getElementById("wWeight").value = 72;
-  document.getElementById("wBuild").value = "normal";
-  document.getElementById("wExp").value = "normal";
-  document.getElementById("wSuit").value = "wet_5";
-  document.getElementById("wDryUnder").value = "mid";
-  document.getElementById("wAcc").value = "5";
-  document.getElementById("wBcd").value = "jacket";
+  wSex = ""; wWater = "";
+  document.getElementById("wHeight").value = "";
+  document.getElementById("wWeight").value = "";
+  document.getElementById("wBuild").value = "";
+  document.getElementById("wExp").value = "";
+  document.getElementById("wSuit").value = "";
+  document.getElementById("wDryUnder").value = "";
+  document.getElementById("wAcc").value = "";
+  document.getElementById("wBcd").value = "";
   document.getElementById("wTank").value = "al80";
   document.getElementById("wCfg").value = "single";
-  document.querySelectorAll("#segSex button").forEach(b=>b.classList.toggle("active", b.dataset.val==="m"));
-  document.querySelectorAll("#segWater button").forEach(b=>b.classList.toggle("active", b.dataset.val==="sea"));
+  document.querySelectorAll("#segSex button").forEach(b=>b.classList.remove("active"));
+  document.querySelectorAll("#segWater button").forEach(b=>b.classList.remove("active"));
   toggleSuitFields();
-  localStorage.removeItem("scuba.weightInputs.v1");
+  localStorage.setItem("scuba.weightInputs.v1", JSON.stringify({sex:"",water:"",h:"",w:"",build:"",exp:"",suit:"",dryUnder:"",acc:"",bcd:"",tank:"al80",cfg:"single"}));
   runWeightCalc();
 }
 
 function runWeightCalc(){
   const sv = document.getElementById("wSuit").value;
-  const h = Math.max(130, Number(document.getElementById("wHeight").value)||175);
-  const w = Math.max(35, Number(document.getElementById("wWeight").value)||72);
+  const hRaw = document.getElementById("wHeight").value.trim();
+  const wRaw = document.getElementById("wWeight").value.trim();
   const build = document.getElementById("wBuild").value;
   const exp = document.getElementById("wExp").value;
   const dryUnder = document.getElementById("wDryUnder").value;
-  const accMm = Number(document.getElementById("wAcc").value)||0;
+  const accRaw = document.getElementById("wAcc").value;
   const bcd = document.getElementById("wBcd").value;
   const tank = document.getElementById("wTank").value;
   const cfg = document.getElementById("wCfg").value;
 
-  localStorage.setItem("scuba.weightInputs.v1", JSON.stringify({sex:wSex,water:wWater,h,w,build,exp,suit:sv,dryUnder,acc:String(accMm),bcd,tank,cfg}));
+  localStorage.setItem("scuba.weightInputs.v1", JSON.stringify({sex:wSex,water:wWater,h:hRaw,w:wRaw,build,exp,suit:sv,dryUnder,acc:accRaw,bcd,tank,cfg}));
+
+  if(!wSex || !wWater || !hRaw || !wRaw || !build || !exp || !sv || accRaw==="" || !bcd || (sv.startsWith("dry_") && !dryUnder)){
+    document.getElementById("wOutKg").textContent = "-- kg";
+    document.getElementById("wOutRange").textContent = "빈칸을 모두 선택·입력하면 계산돼요";
+    document.getElementById("wOutHeavier").textContent = "기본 탱크: 알루미늄 80 (11L) · 싱글";
+    document.getElementById("wWarnArea").innerHTML = "";
+    document.getElementById("wBreakdown").innerHTML = "";
+    return;
+  }
+
+  const h = Math.max(130, Number(hRaw));
+  const w = Math.max(35, Number(wRaw));
+  const accMm = Number(accRaw);
 
   let suitKind = "wet", suitMm = 5, dryShell = "membrane";
   if(sv==="wet_7") suitMm=7;
