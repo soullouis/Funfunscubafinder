@@ -1105,8 +1105,8 @@ function renderAll(d){
       const wv = day.waveHeightMax;
       const ws = day.windSpeedMax;
       const wg = day.windGustsMax;
-      const cls = ((wv!=null && wv>1.3) || (ws!=null && ws>=10)) ? "danger" : ((wv!=null && wv>=1.0) || (ws!=null && ws>=6)) ? "warn" : "";
-      const badgeTxt = cls==="danger" ? "🔴 불가" : cls==="warn" ? "🟡 주의" : "🟢 양호";
+      const cls = (wv!=null && wv>1.3) ? "danger" : (wv!=null && wv>=1.0) ? "warn" : "";
+      const badgeTxt = wv==null ? "— 파고 없음" : cls==="danger" ? "🔴 불가" : cls==="warn" ? "🟡 주의" : "🟢 양호";
       const wvColor = (wv!=null && wv>1.3) ? "var(--danger)" : (wv!=null && wv>=1.0) ? "var(--warn)" : "var(--aqua)";
       const arrow = day.windDirDeg!=null ? degToKor(day.windDirDeg) : "-";
       const slotsHtml = (day.slots||[]).map(s=>{
